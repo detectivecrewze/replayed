@@ -114,12 +114,12 @@ export default {
         return gift ? json(gift, 200, { ...headers, 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' }) : json({ error: 'Gift belum tersedia.' }, 404, headers);
       }
       const media = path.match(mediaPattern);
-      if (media && request.method === 'GET') {
+      if (media && (request.method === 'GET' || request.method === 'HEAD')) {
         const object = await env.MEDIA.get(`us-replayed/${media[1]}/${media[2]}`);
         if (!object) return new Response('Not found', { status: 404 });
         const responseHeaders = new Headers({ 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
         object.writeHttpMetadata(responseHeaders);
-        return new Response(object.body, { headers: responseHeaders });
+        return new Response(request.method === 'HEAD' ? null : object.body, { headers: responseHeaders });
       }
       return json({ error: 'Not found' }, 404, headers);
     } catch (error) { return json({ error: error.message || 'Server error' }, 400, headers); }

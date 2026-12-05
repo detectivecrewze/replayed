@@ -36,8 +36,7 @@ try {
       await studio.waitForFunction(() => document.querySelector('#live-preview')?.contentWindow?.UsReplayed?.getConfig().cover.startsWith('https://'));
       await studio.locator('[data-step="4"]').click();
       await studio.locator('[data-publish-gift]').first().click();
-      await studio.waitForFunction(() => document.querySelector('#save-status')?.textContent.includes('diterbitkan'));
-      await studio.locator('[data-step="5"]').click();
+      await studio.locator('.finish-link input').waitFor();
       const giftUrl = await studio.locator('.finish-link input').inputValue();
       assert.equal(giftUrl, `https://us.for-you-always.my.id/${id}`);
       const share = await page.request.get(giftUrl);

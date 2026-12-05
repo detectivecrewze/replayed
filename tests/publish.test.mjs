@@ -33,6 +33,7 @@ test('magic link protects draft, upload, publish, and WhatsApp metadata', async 
   assert.equal((await published.json()).url, `https://us.for-you-always.my.id/${id}`);
   assert.equal((await (await call(`/public/${id}`)).json()).to, 'Nara');
   assert.equal((await call(new URL(cover).pathname)).status, 200);
+  assert.equal((await call(new URL(cover).pathname, { method: 'HEAD' })).status, 200);
   assert.equal((await call('/admin/gifts')).status, 401);
   const listed = await (await call('/admin/gifts', { headers: { authorization: 'Bearer admin-test-secret' } })).json();
   assert.equal(listed.gifts[0].status, 'published');
