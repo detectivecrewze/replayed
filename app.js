@@ -97,6 +97,41 @@ function wrappedLineCount(ctx, text, width, size, weight = 700, maxLines = 3) {
   }
   return Math.max(1, lines);
 }
+function fittedParagraph(ctx, text, x, y, width, height, maximumSize, minimumSize, color = colors.white, weight = 600) {
+  const makeLines = size => {
+    ctx.font = `${weight} ${size}px ReplayText, Arial, sans-serif`;
+    const lines = [];
+    for (const paragraph of String(text || '').split('\n')) {
+      if (!paragraph.trim()) { lines.push(''); continue; }
+      let row = '';
+      for (const word of paragraph.trim().split(/\s+/)) {
+        const next = row ? `${row} ${word}` : word;
+        if (row && ctx.measureText(next).width > width) { lines.push(row); row = word; }
+        else row = next;
+      }
+      if (row) lines.push(row);
+    }
+    return lines;
+  };
+  let size = maximumSize, lines, leading;
+  for (; size >= minimumSize; size--) {
+    leading = Math.ceil(size * 1.44);
+    lines = makeLines(size);
+    if (lines.length * leading <= height) break;
+  }
+  size = Math.max(minimumSize, size);
+  leading = Math.ceil(size * 1.44);
+  lines = makeLines(size);
+  const limit = Math.max(1, Math.floor(height / leading));
+  if (lines.length > limit) {
+    lines = lines.slice(0, limit);
+    let last = lines.at(-1).trimEnd();
+    while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
+    lines[limit - 1] = `${last}…`;
+  }
+  ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  lines.forEach((row, index) => ctx.fillText(row, x, y + index * leading));
+}
 function photo(ctx, src, x, y, w, h, radius = 0, alpha = 1) {
   const img = loadImage(src);
   ctx.save(); ctx.globalAlpha = alpha;
@@ -331,7 +366,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       label(ctx, copyText(cfg, 'place', 'label'));
       type(ctx, cfg.favoritePlace?.name || copyText(cfg, 'place', 'fallbackTitle'), 25, 391, 43, colors.white, 308, 44);
       revealBlock(ctx, t, 690, () => line(ctx, cfg.favoritePlace?.city || '', 25, 494, 15, colors.lime, 700));
-      revealBlock(ctx, t, 860, () => wrapped(ctx, cfg.favoritePlace?.note || '', 25, 521, 295, 13, 18, colors.white, 500, 3));
+      revealBlock(ctx, t, 860, () => fittedParagraph(ctx, cfg.favoritePlace?.note || '', 25, 521, 295, 54, 13, 12, colors.white, 500));
       break;
     }
     case 'topPlaces': {
@@ -453,7 +488,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
         revealBlock(ctx, t, 500 + i * 180, () => {
           round(ctx, 37, y + 10, 13, 13, 7, colors.coral);
           photo(ctx, m.image || cfg.cover, 61, y, 76, 76, 7);
-          line(ctx, new Date(`${m.date}T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }).toUpperCase(), 149, y + 3, 10, colors.coral, 800);
+          line(ctx, (cfg.timelinePeriods?.[i] || (m.date ? new Date(`${m.date}T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }) : `MOMENT ${String(i + 1).padStart(2, '0')}`)).toUpperCase(), 149, y + 3, 10, colors.coral, 800);
           wrapped(ctx, m.title, 149, y + 24, 185, 17, 19, colors.white, 800, 2);
         });
       });
@@ -504,7 +539,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       blob(ctx, 310, 330, 100, colors.violet, t);
       label(ctx, copyText(cfg, 'message', 'label'));
       type(ctx, copyText(cfg, 'message', 'salutation'), 24, 144, 45, colors.pink);
-      revealBlock(ctx, t, 580, () => wrapped(ctx, cfg.message, 26, 239, 306, 20, 29, colors.white, 600, 11));
+      revealBlock(ctx, t, 580, () => fittedParagraph(ctx, cfg.message, 26, 239, 306, 278, 20, 15, colors.white, 600));
       revealBlock(ctx, t, 1050, () => line(ctx, copyText(cfg, 'message', 'signoff'), 25, 547, 18, colors.pink, 700));
       break;
     }
@@ -873,6 +908,11 @@ window.UsReplayed = {
   shareCurrent: exportCurrent,
 };
 build(); raf = requestAnimationFrame(tick);
+const publicGiftId = new URLSearchParams(location.search).get('gift');
+if (/^replay-[a-f0-9]{16}$/.test(publicGiftId || '')) {
+  const apiOrigin = (new URLSearchParams(location.search).get('api') || window.US_REPLAYED_API_ORIGIN || 'https://api-us.for-you-always.my.id').replace(/\/$/, '');
+  fetch(`${apiOrigin}/public/${publicGiftId}`).then(response => { if (!response.ok) throw Error('Gift belum tersedia.'); return response.json(); }).then(gift => window.UsReplayed.load(gift)).catch(() => toast('Gift belum dapat dibuka. Coba lagi sebentar.'));
+}
 document.fonts?.ready.then(paintNear);
 if (window.parent !== window && (new URLSearchParams(location.search).has('studio-preview') || new URLSearchParams(location.search).has('studio-full'))) {
   window.addEventListener('message', event => {

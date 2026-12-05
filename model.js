@@ -42,7 +42,7 @@ const sectionCopy = {
 const common = {
   schemaVersion: 3,
   year: 2026,
-  asOf: '2026-12-03',
+  asOf: '',
   from: 'Arga',
   to: 'Nara',
   startDate: '2026-01-10',
@@ -66,10 +66,11 @@ const common = {
   phrase: 'Udah sampai rumah?',
   littleThings: ['Pesan random di tengah hari', 'Cerita yang nggak pernah habis', 'Pulang dengan rasa lebih tenang'],
   moments: [
-    { date: '2026-02-14', title: 'Our first coffee', note: 'Satu meja. Dua orang. Banyak cerita.', image: photos[1] },
-    { date: '2026-06-22', title: 'The unplanned adventure', note: 'Yang spontan ternyata jadi favorit.', image: photos[4] },
-    { date: '2026-10-08', title: 'That golden hour', note: 'Kita nggak perlu banyak kata.', image: photos[7] },
+    { title: 'Our first coffee', note: 'Satu meja. Dua orang. Banyak cerita.', image: photos[1] },
+    { title: 'The unplanned adventure', note: 'Yang spontan ternyata jadi favorit.', image: photos[4] },
+    { title: 'That golden hour', note: 'Kita nggak perlu banyak kata.', image: photos[7] },
   ],
+  timelinePeriods: ['Februari 2026', 'Juni 2026', 'Oktober 2026'],
   // Audio URLs and metadata are selected from ../assets/data/music.json.
   musicTracks: [
     { title: 'About You', artist: 'The 1975', url: 'https://arcade-edition.aldoramadhan16.workers.dev/files/1773904364430-4b7hn9.mp3', cover: './assets/music-about-you.jpg' },
@@ -110,19 +111,21 @@ export function activeScenes(config) {
     && (scene.id !== 'soundtrack' || getMusicTracks(config).length));
 }
 export function relationshipDays(config) {
-  const end = Date.parse(`${config.asOf}T00:00:00Z`);
-  const start = Date.parse(`${config.startDate}T00:00:00Z`);
+  const end = config.asOf ? Date.parse(`${config.asOf}T00:00:00`) : Date.now();
+  const start = Date.parse(`${config.startDate}T00:00:00`);
   if (!Number.isFinite(end) || !Number.isFinite(start)) return 0;
   return Math.max(0, Math.floor((end - start) / 86400000));
 }
 export function relationshipMinutes(config) {
-  return relationshipDays(config) * 24 * 60;
+  const start = Date.parse(`${config.startDate}T00:00:00`);
+  const end = config.asOf ? Date.parse(`${config.asOf}T00:00:00`) : Date.now();
+  return Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, Math.floor((end - start) / 60000)) : 0;
 }
 export function getMusicTracks(config) {
   if (Array.isArray(config.musicTracks) && config.musicTracks.length) return config.musicTracks.filter(track => track?.url);
   return config.music?.url ? [config.music] : [];
 }
 export function sortedMoments(config) {
-  return [...(config.moments || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  return [...(config.moments || [])];
 }
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));

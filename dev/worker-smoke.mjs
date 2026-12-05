@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+
+const base = 'https://us-replayed-api.aldoramadhan16.workers.dev';
+const secretLine = (await readFile(new URL('../.env.admin', import.meta.url), 'utf8')).split(/\r?\n/).find(line => line.startsWith('US_REPLAYED_ADMIN_TOKEN='));
+if (!secretLine) throw Error('Admin token file is missing.');
+const adminToken = secretLine.slice('US_REPLAYED_ADMIN_TOKEN='.length).trim();
+const create = await fetch(`${base}/admin/gifts`, { method: 'POST', headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'couple' }) });
+assert.equal(create.status, 201);
+const { id, studioUrl } = await create.json();
+await writeFile(new URL('../.env.smoke', import.meta.url), `STUDIO_URL=${studioUrl}\n`);
+const editToken = new URL(studioUrl).hash.split('.')[1];
+const auth = { authorization: `Bearer ${editToken}` };
+const loaded = await fetch(`${base}/studio/${id}`, { headers: auth });
+assert.equal(loaded.status, 200);
+const { draft } = await loaded.json();
+const coverBytes = await readFile(new URL('../assets/memory-01.webp', import.meta.url));
+const upload = await fetch(`${base}/studio/${id}/media`, { method: 'POST', headers: { ...auth, 'content-type': 'image/webp' }, body: coverBytes });
+assert.equal(upload.status, 201);
+const { url: cover } = await upload.json();
+Object.assign(draft, { from: 'Studio QA', to: 'Preview QA', cover, year: new Date().getFullYear() });
+const publish = await fetch(`${base}/studio/${id}/publish`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(draft) });
+assert.equal(publish.status, 200);
+const publicResponse = await fetch(`${base}/public/${id}`);
+assert.equal(publicResponse.status, 200);
+assert.equal((await publicResponse.json()).cover, cover);
+assert.equal((await fetch(cover)).status, 200);
+console.log(`Worker smoke passed for ${id}: magic link, media, publish, public snapshot.`);

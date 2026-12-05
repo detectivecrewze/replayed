@@ -8,6 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <title>Studio — Us, Replayed</title>
   <link rel="stylesheet" href="./studio.css">
+  <script src="./runtime-config.js"></script>
 </head>
 <body>
   <div class="studio-shell">
@@ -17,11 +18,12 @@
     </header>
     <div class="studio-layout">
       <main class="editor-pane">
-        <div class="editor-intro"><div class="intro-eyebrow">MAKE IT YOURS <span>✳</span> FIVE EASY STEPS</div><h1>Put your year<br><em>on repeat.</em></h1><p>Ceritakan sedikit tentang kalian. Kami yang merangkainya menjadi gift.</p><div class="sample-note"><span>✳ CONTOH ISI</span> Foto dan teks awal hanya contoh agar kamu bisa langsung melihat hasilnya. Ganti dengan ceritamu.</div></div>
+        <div class="editor-intro"><div class="intro-eyebrow">MAKE IT YOURS <span>✳</span> SIX EASY STEPS</div><h1>Put your year<br><em>on repeat.</em></h1><p>Ceritakan sedikit tentang kalian. Kami yang merangkainya menjadi gift.</p><div class="sample-note"><span>✳ CONTOH ISI</span> Foto dan teks awal hanya contoh agar kamu bisa langsung melihat hasilnya. Ganti dengan ceritamu.</div></div>
         <nav id="steps" class="steps" aria-label="Langkah Studio"></nav>
+        <p id="upload-feedback" class="upload-feedback" role="alert" hidden></p>
         <div id="editor-content" class="editor-content"></div>
         <footer class="editor-footer"><button id="back-step" class="button-secondary" type="button">← Kembali</button><span id="step-count"></span><button id="next-step" class="button-primary" type="button">Lanjut <span>↗</span></button></footer>
-        <p class="studio-footnote">Draft di halaman ini tersimpan hanya di browser ini. Link publik tersedia setelah layanan Studio terhubung.</p>
+        <p class="studio-footnote">Draft tersimpan otomatis. Link dan QR gift tersedia setelah diterbitkan dari Magic Studio Link.</p>
       </main>
       <aside class="preview-pane" aria-label="Live preview gift">
         <div class="preview-top"><div><span class="preview-kicker">AS THEY WILL SEE IT</span><h2>Live preview<span>.</span></h2></div><button id="open-full-preview" class="preview-open" type="button">Dari awal ↗</button></div>
@@ -33,6 +35,8 @@
   </div>
   <button id="mobile-preview" class="mobile-preview" type="button" aria-label="Lihat preview bagian ini">Lihat bagian ini <span>↗</span></button>
   <div id="preview-modal" class="preview-modal" hidden><div class="modal-header"><div><strong id="modal-title">Preview gift kamu</strong><small id="modal-status"></small></div><button id="close-preview" type="button" aria-label="Tutup preview">✕ Tutup</button></div><iframe id="full-preview" title="Preview gift"></iframe></div>
+  <dialog id="delete-dialog" class="delete-dialog" aria-labelledby="delete-title"><div class="delete-mark">✳</div><span class="delete-kicker">JUST TO BE SURE</span><h2 id="delete-title">Hapus bagian ini?</h2><p id="delete-description">Bagian yang dihapus tidak bisa dikembalikan dari draft ini.</p><div class="delete-actions"><button id="cancel-delete" class="button-secondary" type="button">Batalkan</button><button id="confirm-delete" class="button-danger" type="button">Ya, hapus</button></div></dialog>
+  <script src="./assets/vendor/qrcode.min.js"></script>
   <script type="module" src="./studio.js"></script>
 </body>
 </html>

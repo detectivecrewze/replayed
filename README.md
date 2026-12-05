@@ -1,15 +1,15 @@
-# Us, Replayed — Gift Pages visual draft
+# Us, Replayed — Gift Pages and Studio
 
-This repo includes the Stage 1 Gift Pages and a local Stage 2 customer Studio prototype. The Studio has five steps, per-scene toggles, local draft storage, photo/audio/video preview uploads, a contextual live Gift Pages preview on desktop, per-section preview pop-ups on mobile, and full-flow preview. Inactive sections can be viewed as clearly labelled examples. It does not yet create a public gift link. Admin, Worker, KV, checkout, and live storefront are not connected.
+This repo includes Stage 1 Gift Pages and the six-step Stage 2 customer Studio. Studio supports per-scene toggles, local demo drafts, section-specific photo uploads, video and music, a fixed live preview on desktop, mobile preview pop-ups, and full-flow preview. A Magic Studio Link connects an authorized Studio draft to the dedicated Cloudflare Worker, KV, and shared R2 media bucket. Authorized Studio users can publish a public gift with a QR code and WhatsApp metadata. Admin Editor and checkout are separate future stages.
 
-The next build phase is the customer Studio Editor, followed by the Admin Editor. See [Stage 2 Studio Preparation](./STAGE-2-STUDIO-PREP.md) for the five-step form, scene mapping, and implementation order.
+See [Stage 2 Studio Editor](./STAGE-2-STUDIO-PREP.md) for the current form, access, and publish flow.
 
 ```powershell
 cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed
 npm run dev
 ```
 
-Open `http://localhost:3136/studio.html` to try the Studio. Its initial content is sample data; replace the names, text, and media with your own. Drafts and uploaded media stay in this browser through IndexedDB. The Gift Pages demo remains at `http://localhost:3136/`.
+Open `http://localhost:3136/studio.html` to try the Studio. Its initial content is sample data; replace the names, text, and media with your own. A Studio without a Magic Studio Link saves drafts and media in this browser through IndexedDB and cannot publish. The Gift Pages demo remains at `http://localhost:3136/`.
 
 Open `http://localhost:3136/` (or port `3137` if started with `$env:PORT='3137'`). Press **Start Replay** on the personal cover to enter the 17-section demo directly. The demo has `access.enabled = false` for easy MVP recording. A future gift can enable its optional password and hint in the config. `?mode=crush` starts in Crush mode; the mode switch is hidden from the gift UI. Music starts after Start Replay and can be paused or resumed from the header or soundtrack scene. Previous and next change songs in `musicTracks`. Desktop keeps the portrait story centered, without extra side navigation.
 
@@ -25,8 +25,8 @@ The eight gallery photos are temporary visuals copied from the existing The Plan
 
 `window.UsReplayed.load(config)` accepts a local config for the future Studio preview. `enabledScenes` can hide any section without deleting its data; `sectionCopy` holds editable scene copy, `musicTracks` supports multiple songs, and `access` controls the optional password/hint. This Stage 1 password gate is client-side presentation, not secure server authorization. The current schema and content are still under visual review.
 
-Run `npm run check` for syntax and model checks, and `npm run build` for a static `dist/` output. The optional `tests/browser-review.mjs` checks desktop and 320/390/428 px with Playwright when `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` are set.
+Run `npm run check` for syntax, model, and Worker checks, and `npm run build` for a `dist/` output. The optional `tests/browser-review.mjs` and `tests/studio-review.mjs` check desktop and mobile with Playwright when `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` are set.
 
 ## Vercel preview
 
-`vercel.json` selects the **Other** framework, runs `npm run build`, and serves the `dist/` folder as static files. The local Node preview server lives under `dev/` and is not part of the deployed website. The Vercel project root should be this repository root. No runtime environment variables are needed for this Stage 1 Gift Pages preview.
+`vercel.json` selects the **Other** framework, runs `npm run build`, and serves the `dist/` folder with a serverless metadata route for public gift links. The local Node preview server lives under `dev/` and is not part of the deployed website. The Vercel project root should be this repository root. `US_REPLAYED_API_ORIGIN` is optional; it defaults to `https://api-us.for-you-always.my.id`. The Worker requires its dedicated KV namespace, shared R2 bucket, and `ADMIN_TOKEN` secret. Its `SITE_ORIGIN` currently uses the Vercel preview domain until the intended `us.for-you-always.my.id` TLS configuration is fixed.

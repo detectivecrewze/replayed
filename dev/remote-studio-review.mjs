@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+if (!process.env.PLAYWRIGHT_MODULE || !process.env.CHROME_EXECUTABLE) throw Error('Playwright environment is required.');
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const line = (await readFile(new URL('../.env.smoke', import.meta.url), 'utf8')).trim();
+const magic = new URL(line.slice('STUDIO_URL='.length));
+const id = magic.hash.match(/replay-[a-f0-9]{16}/)?.[0];
+const api = 'https://us-replayed-api.aldoramadhan16.workers.dev';
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXECUTABLE });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try { await page.goto(`http://localhost:3137/studio.html?api=${encodeURIComponent(api)}${magic.hash}`, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
+  catch { throw Error('Studio navigation failed.'); }
+  await page.waitForFunction(() => document.querySelector('#save-status')?.textContent === 'Studio gift terhubung');
+  assert.equal(await page.locator('[data-path="to"]').inputValue(), 'Preview QA');
+  assert.equal(new URL(page.url()).hash, '');
+  await page.locator('[data-step="5"]').click();
+  assert.equal(await page.locator('.finish-link input').inputValue(), `${magic.origin}/${id}`);
+  assert.ok(await page.locator('#gift-qr img').count() > 0);
+  await page.locator('[data-full-preview]').click();
+  await page.waitForFunction(() => document.querySelector('#full-preview')?.contentWindow?.UsReplayed?.getConfig().to === 'Preview QA');
+  await page.locator('#close-preview').click();
+  assert.deepEqual(errors, []);
+  await page.close();
+  const publicPage = await browser.newPage();
+  await publicPage.goto(`http://localhost:3137/?gift=${id}&api=${encodeURIComponent(api)}`, { waitUntil: 'domcontentloaded' });
+  await publicPage.waitForFunction(() => window.UsReplayed?.getConfig().to === 'Preview QA');
+  await publicPage.close();
+  console.log('Remote Studio review passed: magic link, published QR/link, full preview, recipient gift.');
+} finally { await browser.close(); }

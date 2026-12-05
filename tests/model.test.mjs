@@ -19,7 +19,8 @@ test('both demo modes have all scroll sections and a favorite place', () => {
     assert.ok(config.videos.every(video => video.src.startsWith('https://cdn.for-you-always.my.id/')));
     assert.equal(config.sectionCopy.summary.song, 'OUR SONG');
     assert.ok(relationshipDays(config) > 0);
-    assert.equal(relationshipMinutes(config), relationshipDays(config) * 1440);
+    assert.ok(relationshipMinutes(config) >= relationshipDays(config) * 1440);
+    assert.ok(relationshipMinutes(config) < (relationshipDays(config) + 1) * 1440);
   }
 });
 
@@ -56,11 +57,11 @@ test('every section can be selected alone without changing its content', () => {
   }
   assert.equal(c.favoritePlace.name, fixtures.couple.favoritePlace.name);
 });
-test('moments sort without mutating the draft and text escapes', () => {
+test('moment order follows the editor without mutating the draft and text escapes', () => {
   const c = structuredClone(fixtures.couple);
   c.moments.reverse();
-  assert.equal(sortedMoments(c)[0].date, '2026-02-14');
-  assert.equal(c.moments[0].date, '2026-10-08');
+  assert.equal(sortedMoments(c)[0].title, 'That golden hour');
+  assert.equal(c.moments[0].title, 'That golden hour');
   assert.equal(escapeHtml('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
 });
 test('unfinished Studio dates do not create NaN statistics', () => {

@@ -1,0 +1,17 @@
+{
+  "name": "us-replayed-api",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "routes": [{ "pattern": "api-us.for-you-always.my.id", "custom_domain": true }],
+  "vars": {
+    "SITE_ORIGIN": "https://replayed-seven.vercel.app",
+    "STUDIO_ORIGINS": "https://us.for-you-always.my.id,https://replayed-seven.vercel.app,http://localhost:3136,http://localhost:3137"
+  },
+  "kv_namespaces": [
+    { "binding": "GIFTS", "id": "374811a0017548278372f7fbf34870aa" }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "valentine-upload" }
+  ]
+}

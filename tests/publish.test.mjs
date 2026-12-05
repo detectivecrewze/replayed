@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.js';
+import { GET as share } from '../api/share.js';
+
+test('magic link protects draft, upload, publish, and WhatsApp metadata', async () => {
+  const values = new Map(), files = new Map();
+  const env = {
+    ADMIN_TOKEN: 'admin-test-secret', SITE_ORIGIN: 'https://us.for-you-always.my.id',
+    GIFTS: { async put(key, value) { values.set(key, value); }, async get(key, type) { const value = values.get(key); return type === 'json' && value ? JSON.parse(value) : value; } },
+    MEDIA: { async put(key, value, options) { files.set(key, { value, options }); }, async get(key) { const file = files.get(key); return file && { body: file.value, writeHttpMetadata(headers) { headers.set('content-type', file.options.httpMetadata.contentType); } }; } },
+  };
+  const call = (path, init = {}) => worker.fetch(new Request(`https://api-us.for-you-always.my.id${path}`, init), env);
+  assert.equal((await call('/admin/gifts', { method: 'POST', body: '{}', headers: { authorization: 'Bearer wrong' } })).status, 401);
+  const created = await call('/admin/gifts', { method: 'POST', headers: { authorization: 'Bearer admin-test-secret', 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'couple' }) });
+  assert.equal(created.status, 201);
+  const { id, studioUrl } = await created.json();
+  assert.match(studioUrl, /#edit=replay-/);
+  const token = new URL(studioUrl).hash.split('.')[1];
+  assert.equal((await call(`/studio/${id}`)).status, 401);
+  const auth = { authorization: `Bearer ${token}` };
+  const loaded = await (await call(`/studio/${id}`, { headers: auth })).json();
+  assert.equal(loaded.draft.cover, '');
+  assert.equal((await call(`/studio/${id}/publish`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(loaded.draft) })).status, 400);
+  const uploaded = await call(`/studio/${id}/media`, { method: 'POST', headers: { ...auth, 'content-type': 'image/jpeg' }, body: new Uint8Array([255, 216, 255]) });
+  assert.equal(uploaded.status, 201);
+  const { url: cover } = await uploaded.json();
+  const draft = { ...loaded.draft, from: 'Arga', to: 'Nara', cover };
+  assert.equal((await call(`/studio/${id}`, { method: 'PUT', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(draft) })).status, 200);
+  const published = await call(`/studio/${id}/publish`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(draft) });
+  assert.equal(published.status, 200);
+  assert.equal((await published.json()).url, `https://us.for-you-always.my.id/${id}`);
+  assert.equal((await (await call(`/public/${id}`)).json()).to, 'Nara');
+  assert.equal((await call(new URL(cover).pathname)).status, 200);
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => call(new URL(url).pathname);
+  try {
+    const response = await share(new Request(`https://us.for-you-always.my.id/api/share?id=${id}`));
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /og:title" content="Nara — Us, Replayed"/);
+    assert.match(html, /og:image" content="https:\/\/api-us\.for-you-always\.my\.id\/media\//);
+    assert.match(html, /gift=replay-/);
+  } finally { globalThis.fetch = originalFetch; }
+});
