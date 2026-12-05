@@ -47,6 +47,10 @@ test('magic link protects draft, upload, publish, and WhatsApp metadata', async 
   const adminLink = await (await call(`/admin/gifts/${id}/studio-link`, { method: 'POST', headers: { authorization: 'Bearer admin-test-secret' } })).json();
   const adminToken = new URL(adminLink.studioUrl).hash.split('.')[1];
   assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${adminToken}` } })).status, 200);
+  const secondAdminLink = await (await call(`/admin/gifts/${id}/studio-link`, { method: 'POST', headers: { authorization: 'Bearer admin-test-secret' } })).json();
+  const secondAdminToken = new URL(secondAdminLink.studioUrl).hash.split('.')[1];
+  assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${secondAdminToken}` } })).status, 200);
+  assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${adminToken}` } })).status, 200);
   assert.equal((await call(`/studio/${id}`, { headers: auth })).status, 200);
 
   const originalFetch = globalThis.fetch;

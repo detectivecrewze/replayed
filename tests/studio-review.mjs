@@ -64,6 +64,12 @@ try {
       assert.equal(await page.locator('.preview-pane').isVisible(), true);
       assert.ok(Math.abs((await page.locator('.preview-pane').boundingBox()).y - 78) < 2);
       assert.ok(Math.abs((await page.locator('.studio-header').boundingBox()).y) < 2);
+      const momentSwitch = page.locator('[data-scene-card="moments"] .switch').first();
+      await momentSwitch.scrollIntoViewIfNeeded();
+      const positionBeforeToggle = await page.evaluate(() => scrollY);
+      await momentSwitch.click();
+      assert.ok(Math.abs((await page.evaluate(() => scrollY)) - positionBeforeToggle) < 12, 'scene toggle must keep the editor at its current position');
+      await momentSwitch.click();
     } else {
       await page.locator('[data-scene-card="place"] [data-preview-scene]').click();
       await page.waitForFunction(() => document.querySelector('#full-preview')?.contentWindow?.UsReplayed?.getState().current === 'place');
@@ -73,8 +79,16 @@ try {
       await page.locator('#close-preview').click();
     }
     if (width === 1440) {
+      const topPlaces = page.locator('[data-scene-card="topPlaces"]');
+      await topPlaces.locator('summary').click();
+      await topPlaces.locator('[data-upload-target="topPlaces.0.image"]').setInputFiles(new URL('../assets/memory-04.webp', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1'));
+      await page.waitForFunction(() => document.querySelector('#live-preview')?.contentWindow?.UsReplayed?.getConfig().topPlaces[0].image.startsWith('data:image/jpeg'));
+      assert.equal(await topPlaces.getAttribute('open'), '');
+      await page.locator('[data-scene-card="place"]').scrollIntoViewIfNeeded();
+      const positionBeforeUpload = await page.evaluate(() => scrollY);
       await page.locator('[data-upload="section-photo"][data-upload-target="favoritePlace.image"]').setInputFiles(new URL('../assets/memory-04.webp', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1'));
       await page.waitForFunction(() => document.querySelector('#live-preview')?.contentWindow?.UsReplayed?.getConfig().favoritePlace.image.startsWith('data:image/jpeg'));
+      assert.ok(Math.abs((await page.evaluate(() => scrollY)) - positionBeforeUpload) < 12, 'photo upload must keep the editor at its current position');
       assert.equal(await page.locator('[data-photo-target="favoritePlace.image"]').inputValue(), 'custom');
       assert.equal(await page.locator('.media-thumb').count(), 8);
       await page.locator('[data-upload="photos"]').setInputFiles(new URL('../assets/memory-03.webp', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1'));

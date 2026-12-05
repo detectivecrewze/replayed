@@ -68,14 +68,16 @@ function dbAll(store) {
 async function saveNow() {
   clearTimeout(saveTimer);
   try {
-    await dbPut('drafts', DRAFT_KEY, structuredClone(draft));
     if (studioAccess) {
       const snapshot = structuredClone(draft);
       delete snapshot.publishedUrl;
       remoteSaveQueue = remoteSaveQueue.catch(() => {}).then(() => studioRequest('', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(snapshot) }));
       await remoteSaveQueue;
       $('#save-status').textContent = 'Draft tersimpan di Studio';
-    } else $('#save-status').textContent = 'Draft tersimpan di browser ini';
+    } else {
+      await dbPut('drafts', DRAFT_KEY, structuredClone(draft));
+      $('#save-status').textContent = 'Draft tersimpan di browser ini';
+    }
     return true;
   } catch {
     $('#save-status').textContent = 'Draft belum tersimpan. Cek koneksi lalu simpan lagi.';
@@ -243,16 +245,32 @@ function finishStep() {
   return head() + `<section class="finish-card" data-card-key="finish"><div class="finish-art"><span class="finish-vinyl">u<span>↗</span></span><div class="finish-wave"></div></div><span class="finish-kicker">YOUR REPLAY IS ${published ? 'READY' : 'ALMOST READY'}</span><h3>${safe(draft.to || 'Cerita kalian')},<br>this one's for you.</h3><p>${published ? 'Gift kamu siap dibagikan. Buka untuk melihat hasilnya dari awal.' : 'Preview lengkapnya sudah bisa kamu lihat. Link dan QR untuk dibagikan muncul setelah gift diterbitkan.'}</p><div class="finish-actions"><button type="button" class="button-primary" data-full-preview>▶ Preview full gift</button>${studioAccess ? `<button type="button" class="button-primary" data-publish-gift>${published ? 'Perbarui gift ↗' : 'Terbitkan gift ↗'}</button>` : '<button type="button" class="button-secondary" data-save-now>Simpan draft</button>'}</div></section><div class="finish-share"><div id="gift-qr" class="qr-preview" aria-label="${published ? 'QR link gift' : 'QR gift belum tersedia'}">${published ? '' : '<span>♥</span><small>YOUR REPLAY<br>QR CODE</small>'}</div><div class="finish-link"><span class="small-heading">LINK GIFT KAMU</span>${published ? `<input class="input" readonly value="${safe(draft.publishedUrl)}" aria-label="Link gift"><div class="finish-actions"><button type="button" class="button-secondary" data-copy-gift>Salin link</button><button type="button" class="button-secondary" data-open-gift>Buka gift ↗</button></div>` : '<div class="link-placeholder">Link muncul setelah dipublikasikan</div><button type="button" class="button-secondary" disabled>Salin link</button>'}<p>Preview WhatsApp memakai nama penerima dan foto sampul dari gift yang sudah dipublikasikan.</p></div></div>`;
 }
 function render() {
+  const previousScroll = window.scrollY;
+  const openCards = new Set([...document.querySelectorAll('#editor-content details.form-card[open]')].map(card => card.dataset.cardKey));
+  const anchor = [...document.querySelectorAll('#editor-content > .form-card')].find(card => {
+    const rect = card.getBoundingClientRect();
+    return rect.bottom > 90 && rect.top < innerHeight - 80;
+  });
+  const anchorKey = anchor?.dataset.cardKey;
+  const anchorTop = anchor?.getBoundingClientRect().top;
   $('#steps').innerHTML = STEPS.map(([name], index) => `<button type="button" class="step-tab ${index === step ? 'active' : index < step ? 'done' : ''}" data-step="${index}" ${index === step ? 'aria-current="step"' : ''}><span>${index < step ? '✓' : String(index + 1).padStart(2, '0')}</span>${name}</button>`).join('');
   $('#editor-content').innerHTML = [aboutStep, momentsStep, storyStep, mediaStep, reviewStep, finishStep][step]();
+  for (const card of document.querySelectorAll('#editor-content details.form-card')) if (openCards.has(card.dataset.cardKey)) card.open = true;
   if (step === 5 && /^https:\/\//.test(draft.publishedUrl || '') && window.QRCode) new window.QRCode($('#gift-qr'), { text: draft.publishedUrl, width: 126, height: 126, colorDark: '#111720', colorLight: '#c6ff79', correctLevel: window.QRCode.CorrectLevel.H });
   if (step === 3) renderMusicResults();
   $('#back-step').disabled = step === 0;
   $('#next-step').hidden = step === STEPS.length - 1;
   $('#step-count').textContent = `${step + 1} dari ${STEPS.length}`;
-  $('#steps .active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const activeTab = $('#steps .active');
+  if (activeTab) $('#steps').scrollLeft = activeTab.offsetLeft - ($('#steps').clientWidth - activeTab.clientWidth) / 2;
   $('#scene-total').textContent = `${activeScenes(draft).length} SCENES`;
   updatePreviewContext();
+  $('.studio-footnote').textContent = studioAccess
+    ? 'Perubahan tersimpan di Worker. Refresh tab ini aman; untuk membuka lagi di tab baru, gunakan Magic Studio Link asli.'
+    : 'Ini draft demo di browser. Link dan QR gift tersedia setelah kamu membuka Magic Studio Link.';
+  const nextAnchor = [...document.querySelectorAll('#editor-content > .form-card')].find(card => card.dataset.cardKey === anchorKey);
+  if (nextAnchor && Number.isFinite(anchorTop)) window.scrollBy(0, nextAnchor.getBoundingClientRect().top - anchorTop);
+  else window.scrollTo(0, previousScroll);
 }
 function goStep(index) { step = Math.max(0, Math.min(STEPS.length - 1, index)); selectedScene = STEP_PREVIEW[step]; selectedCardKey = STEP_CARD[step]; $('#upload-feedback').hidden = true; sampleAudio.pause(); render(); sendPreview(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function toggleScene(id, checked) {
@@ -465,7 +483,6 @@ document.addEventListener('click', async event => {
       delete snapshot.publishedUrl;
       const result = await studioRequest('/publish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(snapshot) });
       draft.publishedUrl = result.url;
-      await dbPut('drafts', DRAFT_KEY, structuredClone(draft));
       goStep(5);
     } catch (error) {
       $('#upload-feedback').textContent = error.message || 'Gift belum dapat diterbitkan.';
@@ -514,7 +531,8 @@ async function initialize() {
   try {
     database = await openDatabase();
     const saved = await dbGet('drafts', DRAFT_KEY);
-    if (!studioAccess && saved?.schemaVersion === base.schemaVersion) draft = saved;
+    const localDraft = !studioAccess && saved?.schemaVersion === base.schemaVersion && !saved.publishedUrl && !/^https:\/\/(?:api-us\.for-you-always\.my\.id|us-replayed-api\.aldoramadhan16\.workers\.dev)\/media\//.test(saved.cover || '');
+    if (localDraft) draft = saved;
     draft.asOf = '';
     draft.year = new Date().getFullYear();
     draft.timelinePeriods ||= draft.moments.map(moment => moment.date ? new Date(`${moment.date}T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '');
@@ -523,7 +541,7 @@ async function initialize() {
       localMedia.set(entry.id, entry.blob);
       mediaUrls.set(entry.id, URL.createObjectURL(entry.blob));
     }
-    $('#save-status').textContent = saved ? 'Draft sebelumnya dimuat' : 'Siap untuk cerita kalian';
+    $('#save-status').textContent = localDraft ? 'Draft sebelumnya dimuat' : 'Siap untuk cerita kalian';
   } catch { $('#save-status').textContent = 'Penyimpanan browser tidak tersedia'; }
   if (studioAccess) {
     try {

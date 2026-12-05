@@ -11,7 +11,7 @@ npm run dev:admin
 
 Buka `http://127.0.0.1:3140/admin`. Server lokal membaca `US_REPLAYED_ADMIN_TOKEN` dari `.env.admin` yang diabaikan Git, lalu meneruskan hanya permintaan admin yang diperlukan ke Worker. Browser tidak menerima token admin. Server hanya mendengarkan di `127.0.0.1`.
 
-Di dashboard, pilih Couple atau Crush, isi nama bila tersedia, lalu **Buat gift & Studio Link**. Link customer yang baru tampil sekali untuk disalin. **Buka Studio** pada daftar membuat link admin baru tanpa mematikan link customer. Studio menyimpan draft di KV dan media di R2. Setelah publish, daftar menampilkan link gift publik `/replay-...` tanpa `.html`.
+Di dashboard, pilih Couple atau Crush, isi nama bila tersedia, lalu **Buat gift & Studio Link**. Link customer yang baru tampil sekali untuk disalin. **Buka Studio** pada daftar membuat link admin baru tanpa mematikan link customer atau tab admin lain. Link admin berlaku 30 hari; jika kedaluwarsa, buka lagi lewat dashboard. Studio menyimpan draft di KV dan media di R2. Setelah publish, daftar menampilkan link gift publik `/replay-...` tanpa `.html`.
 
 ## Situs online
 

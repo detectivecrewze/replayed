@@ -31,8 +31,8 @@ async function editAllowed(request, env, id) {
   const token = request.headers.get('authorization')?.replace(/^Bearer /i, '') || '';
   if (!idPattern.test(id) || !/^[a-f0-9]{64}$/.test(token)) return false;
   const hash = await digest(token);
-  const [customer, admin] = await Promise.all([env.GIFTS.get(`token:${id}`), env.GIFTS.get(`admin-token:${id}`)]);
-  return customer === hash || admin === hash;
+  const [customer, legacyAdmin, admin] = await Promise.all([env.GIFTS.get(`token:${id}`), env.GIFTS.get(`admin-token:${id}`), env.GIFTS.get(`admin-token:${id}:${hash}`)]);
+  return customer === hash || legacyAdmin === hash || admin === '1';
 }
 const siteOrigin = env => env.SITE_ORIGIN || 'https://us.for-you-always.my.id';
 async function adminAllowed(request, env) {
@@ -93,7 +93,7 @@ export default {
           const id = path.split('/')[3];
           if (!(await env.GIFTS.get(`draft:${id}`))) return json({ error: 'Gift tidak ditemukan.' }, 404, headers);
           const token = random(32);
-          await env.GIFTS.put(`admin-token:${id}`, await digest(token));
+          await env.GIFTS.put(`admin-token:${id}:${await digest(token)}`, '1', { expirationTtl: 60 * 60 * 24 * 30 });
           return json({ studioUrl: `${siteOrigin(env)}/studio#edit=${id}.${token}` }, 200, headers);
         }
       }

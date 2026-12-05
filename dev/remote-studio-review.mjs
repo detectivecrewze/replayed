@@ -9,6 +9,7 @@ const magic = new URL(line.slice('STUDIO_URL='.length));
 const id = magic.hash.match(/replay-[a-f0-9]{16}/)?.[0];
 const api = 'https://us-replayed-api.aldoramadhan16.workers.dev';
 const site = (process.env.STUDIO_ORIGIN || 'http://localhost:3137').replace(/\/$/, '');
+const publicSite = (process.env.PUBLIC_SITE_ORIGIN || 'https://us.for-you-always.my.id').replace(/\/$/, '');
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXECUTABLE });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -19,8 +20,11 @@ try {
   await page.waitForFunction(() => document.querySelector('#save-status')?.textContent === 'Studio gift terhubung');
   assert.equal(await page.locator('[data-path="to"]').inputValue(), 'Preview QA');
   assert.equal(new URL(page.url()).hash, '');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('#save-status')?.textContent === 'Studio gift terhubung');
+  assert.equal(await page.locator('[data-path="to"]').inputValue(), 'Preview QA');
   await page.locator('[data-step="5"]').click();
-  assert.equal(await page.locator('.finish-link input').inputValue(), `${magic.origin}/${id}`);
+  assert.equal(await page.locator('.finish-link input').inputValue(), `${publicSite}/${id}`);
   assert.ok(await page.locator('#gift-qr img').count() > 0);
   await page.locator('[data-full-preview]').click();
   await page.waitForFunction(() => document.querySelector('#full-preview')?.contentWindow?.UsReplayed?.getConfig().to === 'Preview QA');
