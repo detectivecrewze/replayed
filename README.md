@@ -1,0 +1,24 @@
+# Us, Replayed — Gift Pages visual draft
+
+This is the local Stage 1 Gift Pages preview. Studio Editor, Admin, Worker, KV, checkout, and live storefront are not connected.
+
+```powershell
+cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed
+npm run dev
+```
+
+Open `http://localhost:3136/` (or port `3137` if started with `$env:PORT='3137'`). Press **Start Replay** on the personal cover. The current demo asks for password `123` and shows hint `Makanan kesukaan aku?`; set `access.enabled = false` or omit `access.password` in the gift config to skip the gate. Then scroll through 17 sections. `?mode=crush` starts in Crush mode; the mode switch is hidden from the gift UI. Music starts after unlocking and can be paused or resumed from the header or soundtrack scene. Previous and next change songs in `musicTracks`. Desktop keeps the portrait story centered, without extra side navigation.
+
+The visual direction follows Wrapped's 2026 topographic contours, luminous color, dense camera-roll gallery, receipt and collector-card motifs. The gallery and Top Moments cards respond to taps. Top Moments captions sit on a dark fitted panel so they remain legible across bright cards. The contours and record pulse with the local music when the browser supports Web Audio. The story is navigated by vertical scroll and manual controls.
+
+Tap either gallery photo to view the next image; a small dark hint shows the current count. Our Top Places follows Our Favorite Place with a five-photo ranking reveal. Its places are supplied by `topPlaces`; setting `enabledScenes.topPlaces = false` or providing an empty array hides only that scene. The video section uses two CDN MP4 clips and locally derived posters. A clip starts muted when its scene is entered, advances to the next clip when it ends, and can be changed with the slim side arrows. The selected video is unloaded when its scene is left. A gift can provide up to three MP4 clips with posters; `activeScenes()` removes the video section when no clips are supplied. Our Top Tracks and Us By The Numbers were removed. The final summary shows Our Song, Favorite Place, Top Moment, days and calculated minutes together, and Our Vibe.
+
+Each section has **Share to IG Story**. It renders the currently visible frame to a 1080 × 1920 PNG using the same canvas drawing function as the gift. Mobile browsers with file sharing open the system Share Sheet; choose Instagram if it appears. Desktop and unsupported browsers download the PNG for manual upload. Websites cannot force the Instagram app to be the share destination.
+
+Share currently exports a still frame, including the selected gallery, moment, or video frame when the media is canvas-safe. Animated story video export is not in Stage 1 yet. Video playback controls are omitted from the share image.
+
+The eight gallery photos are temporary visuals copied from the existing The Plan demo media in this workspace. They do not represent one real customer or a coherent couple story. The demo playlist starts with The 1975's About You, followed by Ivy and Everything u are, selected from `../assets/data/music.json`; audio streams from the existing music Worker, while the album covers are local copies for reliable canvas sharing. Replace demo media with approved customer content before release. Music use and licensing need to be settled before public launch.
+
+`window.UsReplayed.load(config)` accepts a local config for the future Studio preview. `enabledScenes` can hide any section without deleting its data; `sectionCopy` holds editable scene copy, `musicTracks` supports multiple songs, and `access` controls the optional password/hint. This Stage 1 password gate is client-side presentation, not secure server authorization. The current schema and content are still under visual review.
+
+Run `npm run check` for syntax and model checks, and `npm run build` for a static `dist/` output. The optional `tests/browser-review.mjs` checks desktop and 320/390/428 px with Playwright when `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` are set.
