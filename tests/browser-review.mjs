@@ -25,15 +25,8 @@ try {
     assert.equal(await page.evaluate(() => window.UsReplayed.getState().opening), true);
     await page.screenshot({ path: new URL(`opening-${width}.png`, capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
     await page.click('#start-replay');
-    assert.equal(await page.evaluate(() => window.UsReplayed.getState().passwordGate), true);
-    assert.equal(await page.locator('#gift-hint').textContent(), 'Makanan kesukaan aku?');
-    if (width === 390) await page.screenshot({ path: new URL('password-gate-390.png', capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
-    await page.fill('#gift-password', 'wrong');
-    await page.click('.password-unlock');
-    assert.equal(await page.evaluate(() => window.UsReplayed.getState().opening), true);
-    await page.fill('#gift-password', '123');
-    await page.click('.password-unlock');
     assert.equal(await page.evaluate(() => window.UsReplayed.getState().opening), false);
+    assert.equal(await page.evaluate(() => window.UsReplayed.getState().passwordGate), false);
     if (width === 390) {
       await page.waitForTimeout(420);
       await page.screenshot({ path: new URL('story-intro-entering-390.png', capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
@@ -107,8 +100,12 @@ try {
     assert.equal(await page.locator('.story-section[data-scene="topPlaces"]').count(), 0);
     await page.evaluate(() => { const c = window.UsReplayed.getConfig(); c.enabledScenes = Object.fromEntries(Object.keys(c.enabledScenes).map(k => [k, k === 'place'])); window.UsReplayed.load(c); });
     assert.equal(await page.locator('.story-section').count(), 1);
-    await page.evaluate(() => { const c = window.UsReplayed.getConfig(); c.access.enabled = false; window.UsReplayed.load(c); });
+    await page.evaluate(() => { const c = window.UsReplayed.getConfig(); c.access.enabled = true; window.UsReplayed.load(c); });
     await page.click('#start-replay');
+    assert.equal(await page.evaluate(() => window.UsReplayed.getState().passwordGate), true);
+    assert.equal(await page.locator('#gift-hint').textContent(), 'Makanan kesukaan aku?');
+    await page.fill('#gift-password', '123');
+    await page.click('.password-unlock');
     assert.equal(await page.evaluate(() => window.UsReplayed.getState().opening), false);
     await page.close();
   }

@@ -46,7 +46,7 @@ const common = {
   from: 'Arga',
   to: 'Nara',
   startDate: '2026-01-10',
-  access: { enabled: true, password: '123', hint: 'Makanan kesukaan aku?' },
+  access: { enabled: false, password: '123', hint: 'Makanan kesukaan aku?' },
   cover: photos[0],
   sectionCopy,
   photos,

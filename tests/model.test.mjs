@@ -14,6 +14,7 @@ test('both demo modes have all scroll sections and a favorite place', () => {
     assert.equal(getMusicTracks(config)[0].title, 'About You');
     assert.ok(getMusicTracks(config).length > 1);
     assert.equal(config.access.password, '123');
+    assert.equal(config.access.enabled, false);
     assert.equal(config.access.hint, 'Makanan kesukaan aku?');
     assert.ok(config.videos.every(video => video.src.startsWith('https://cdn.for-you-always.my.id/')));
     assert.equal(config.sectionCopy.summary.song, 'OUR SONG');
