@@ -21,7 +21,7 @@ function render() {
   $('#total-count').textContent = gifts.length + (cursor ? '+' : '');
   $('#draft-count').textContent = gifts.filter(gift => gift.status !== 'published').length + (cursor ? '+' : '');
   $('#published-count').textContent = gifts.filter(gift => gift.status === 'published').length + (cursor ? '+' : '');
-  $('#gift-list').innerHTML = visible.length ? visible.map(gift => `<article class="gift-row"><span class="gift-mark" aria-hidden="true">${gift.mode === 'crush' ? '✳' : '♥'}</span><div><strong>${safe(gift.to || 'Penerima belum diisi')}${gift.from ? ` <span style="color:#9ea4ac">← ${safe(gift.from)}</span>` : ''}</strong><div class="gift-meta"><span class="status ${gift.status === 'published' ? 'published' : 'draft'}">${gift.status === 'published' ? 'Sudah terbit' : 'Draft'}</span><span>${gift.mode === 'crush' ? 'Crush' : 'Couple'}</span><span class="gift-id">${safe(gift.id)}</span></div></div><div class="gift-actions"><button type="button" data-studio="${safe(gift.id)}">Buka Studio ↗</button>${gift.giftUrl ? `<a href="${safe(gift.giftUrl)}" target="_blank" rel="noopener">Lihat gift ↗</a>` : ''}</div></article>`).join('') : `<div class="empty-state"><strong>${gifts.length ? 'Tidak ada hasil.' : 'Belum ada gift.'}</strong><p>${gifts.length ? 'Coba nama atau status lain.' : 'Buat gift pertama dari form di samping.'}</p></div>`;
+  $('#gift-list').innerHTML = visible.length ? visible.map(gift => `<article class="gift-row"><span class="gift-mark" aria-hidden="true">${gift.mode === 'crush' ? '✳' : '♥'}</span><div><strong>${safe(gift.to || 'Penerima belum diisi')}${gift.from ? ` <span style="color:#9ea4ac">← ${safe(gift.from)}</span>` : ''}</strong><div class="gift-meta"><span class="status ${gift.status === 'published' ? 'published' : 'draft'}">${gift.status === 'published' ? 'Sudah terbit' : 'Draft'}</span><span>${gift.mode === 'crush' ? 'Crush' : 'Couple'}</span><span class="gift-id">${safe(gift.id)}</span></div></div><div class="gift-actions"><button type="button" data-studio="${safe(gift.id)}">Buka Studio ↗</button><button type="button" data-customer-link="${safe(gift.id)}">Link customer</button>${gift.giftUrl ? `<a href="${safe(gift.giftUrl)}" target="_blank" rel="noopener">Lihat gift ↗</a>` : ''}</div></article>`).join('') : `<div class="empty-state"><strong>${gifts.length ? 'Tidak ada hasil.' : 'Belum ada gift.'}</strong><p>${gifts.length ? 'Coba nama atau status lain.' : 'Buat gift pertama dari form di samping.'}</p></div>`;
   $('#load-more').hidden = !cursor;
 }
 async function load(reset = true) {
@@ -60,17 +60,31 @@ $('#create-form').addEventListener('submit', async event => {
     const gift = { id: result.id, ...values, status: 'draft', updatedAt: new Date().toISOString(), giftUrl: null };
     gifts = [gift, ...gifts.filter(item => item.id !== gift.id)];
     render();
-    const box = $('#new-link'); box.hidden = false;
-    box.innerHTML = `<strong>Gift berhasil dibuat ✓</strong><p>Kirim link berikut ke customer untuk self edit. Link ini memberi akses mengubah draft, jadi bagikan hanya kepada pemilik gift.</p><code>${safe(result.studioUrl)}</code><div class="inline-actions"><button type="button" id="copy-new-link">Salin link customer</button><button type="button" id="open-new-studio">Buka Studio</button></div>`;
-    $('#copy-new-link').onclick = () => copy(result.studioUrl);
-    $('#open-new-studio').onclick = () => window.open(result.studioUrl, '_blank', 'noopener');
+    showCustomerLink(result.studioUrl, 'Gift berhasil dibuat ✓');
     event.currentTarget.reset();
     feedback(`Gift ${result.id} dibuat di KV asli.`);
   } catch (error) { feedback(error.message, true); }
   finally { button.disabled = false; button.textContent = '＋ Buat gift & Studio Link'; }
 });
 async function copy(value) { try { await navigator.clipboard.writeText(value); feedback('Link tersalin.'); } catch { feedback('Gagal menyalin link. Pilih dan salin teksnya secara manual.', true); } }
+function showCustomerLink(studioUrl, heading) {
+  const box = $('#new-link'); box.hidden = false;
+  box.innerHTML = `<strong>${safe(heading)}</strong><p>Kirim link lengkap ini ke customer untuk self edit. Link memberi akses mengubah gift, jadi bagikan hanya kepada pemiliknya. Link customer yang pernah dikirim tetap berlaku.</p><code>${safe(studioUrl)}</code><div class="inline-actions"><button type="button" id="copy-new-link">Salin link customer</button><button type="button" id="open-new-studio">Buka Studio</button></div>`;
+  $('#copy-new-link').onclick = () => copy(studioUrl);
+  $('#open-new-studio').onclick = () => window.open(studioUrl, '_blank', 'noopener');
+}
 $('#gift-list').addEventListener('click', async event => {
+  const customerButton = event.target.closest('[data-customer-link]');
+  if (customerButton) {
+    customerButton.disabled = true;
+    try {
+      const { studioUrl } = await request(`/gifts/${customerButton.dataset.customerLink}/customer-link`, { method: 'POST', body: '{}' });
+      showCustomerLink(studioUrl, `Link customer untuk ${customerButton.dataset.customerLink}`);
+      feedback('Link customer baru siap disalin. Link sebelumnya tetap berlaku.');
+    } catch (error) { feedback(error.message, true); }
+    finally { customerButton.disabled = false; }
+    return;
+  }
   const button = event.target.closest('[data-studio]'); if (!button) return;
   const tab = window.open('about:blank', '_blank');
   button.disabled = true;

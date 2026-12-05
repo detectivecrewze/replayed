@@ -266,7 +266,7 @@ function render() {
   $('#scene-total').textContent = `${activeScenes(draft).length} SCENES`;
   updatePreviewContext();
   $('.studio-footnote').textContent = studioAccess
-    ? 'Perubahan tersimpan di Worker. Refresh tab ini aman; untuk membuka lagi di tab baru, gunakan Magic Studio Link asli.'
+    ? 'Perubahan tersimpan di Worker. Simpan alamat lengkap Studio ini untuk membuka gift lagi kapan pun.'
     : 'Ini draft demo di browser. Link dan QR gift tersedia setelah kamu membuka Magic Studio Link.';
   const nextAnchor = [...document.querySelectorAll('#editor-content > .form-card')].find(card => card.dataset.cardKey === anchorKey);
   if (nextAnchor && Number.isFinite(anchorTop)) window.scrollBy(0, nextAnchor.getBoundingClientRect().top - anchorTop);
@@ -523,7 +523,6 @@ async function initialize() {
     const [id, token] = fragment.split('.');
     studioAccess = { id, token };
     sessionStorage.setItem('us-replayed-access', JSON.stringify(studioAccess));
-    history.replaceState(null, '', location.pathname + location.search);
   } else {
     try { studioAccess = JSON.parse(sessionStorage.getItem('us-replayed-access') || 'null'); } catch { studioAccess = null; }
   }

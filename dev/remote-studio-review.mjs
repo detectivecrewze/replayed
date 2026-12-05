@@ -16,13 +16,14 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try { await page.goto(`${site}/studio.html?api=${encodeURIComponent(api)}${magic.hash}`, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
-  catch { throw Error('Studio navigation failed.'); }
+  catch (error) { throw Error(`Studio navigation failed: ${error.message}`); }
   await page.waitForFunction(() => document.querySelector('#save-status')?.textContent === 'Studio gift terhubung');
   assert.equal(await page.locator('[data-path="to"]').inputValue(), 'Preview QA');
-  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(new URL(page.url()).hash, magic.hash);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#save-status')?.textContent === 'Studio gift terhubung');
   assert.equal(await page.locator('[data-path="to"]').inputValue(), 'Preview QA');
+  assert.equal(new URL(page.url()).hash, magic.hash);
   await page.locator('[data-step="5"]').click();
   assert.equal(await page.locator('.finish-link input').inputValue(), `${publicSite}/${id}`);
   assert.ok(await page.locator('#gift-qr img').count() > 0);

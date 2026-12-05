@@ -52,6 +52,15 @@ test('magic link protects draft, upload, publish, and WhatsApp metadata', async 
   assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${secondAdminToken}` } })).status, 200);
   assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${adminToken}` } })).status, 200);
   assert.equal((await call(`/studio/${id}`, { headers: auth })).status, 200);
+  assert.equal((await call(`/admin/gifts/${id}/customer-link`, { method: 'POST' })).status, 401);
+  const customerLink = await (await call(`/admin/gifts/${id}/customer-link`, { method: 'POST', headers: { authorization: 'Bearer admin-test-secret' } })).json();
+  const customerToken = new URL(customerLink.studioUrl).hash.split('.')[1];
+  assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${customerToken}` } })).status, 200);
+  const secondCustomerLink = await (await call(`/admin/gifts/${id}/customer-link`, { method: 'POST', headers: { authorization: 'Bearer admin-test-secret' } })).json();
+  const secondCustomerToken = new URL(secondCustomerLink.studioUrl).hash.split('.')[1];
+  assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${secondCustomerToken}` } })).status, 200);
+  assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${customerToken}` } })).status, 200);
+  assert.equal((await call(`/studio/${id}`, { headers: auth })).status, 200);
 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => call(new URL(url).pathname);

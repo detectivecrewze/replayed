@@ -31,8 +31,8 @@ async function editAllowed(request, env, id) {
   const token = request.headers.get('authorization')?.replace(/^Bearer /i, '') || '';
   if (!idPattern.test(id) || !/^[a-f0-9]{64}$/.test(token)) return false;
   const hash = await digest(token);
-  const [customer, legacyAdmin, admin] = await Promise.all([env.GIFTS.get(`token:${id}`), env.GIFTS.get(`admin-token:${id}`), env.GIFTS.get(`admin-token:${id}:${hash}`)]);
-  return customer === hash || legacyAdmin === hash || admin === '1';
+  const [customer, additionalCustomer, legacyAdmin, admin] = await Promise.all([env.GIFTS.get(`token:${id}`), env.GIFTS.get(`customer-token:${id}:${hash}`), env.GIFTS.get(`admin-token:${id}`), env.GIFTS.get(`admin-token:${id}:${hash}`)]);
+  return customer === hash || additionalCustomer === '1' || legacyAdmin === hash || admin === '1';
 }
 const siteOrigin = env => env.SITE_ORIGIN || 'https://us.for-you-always.my.id';
 async function adminAllowed(request, env) {
@@ -68,7 +68,7 @@ export default {
         if (!env.ADMIN_DASHBOARD_PASSWORD || !env.ADMIN_TOKEN || password !== env.ADMIN_DASHBOARD_PASSWORD) return json({ error: 'Password salah.' }, 401, headers);
         return json(await newAdminSession(env), 200, headers);
       }
-      if (path === '/admin/gifts' || /^\/admin\/gifts\/replay-[a-f0-9]{16}\/studio-link$/.test(path)) {
+      if (path === '/admin/gifts' || /^\/admin\/gifts\/replay-[a-f0-9]{16}\/(?:studio-link|customer-link)$/.test(path)) {
         if (!(await adminAllowed(request, env))) return json({ error: 'Unauthorized' }, 401, headers);
         if (path === '/admin/gifts' && request.method === 'GET') {
           const listed = await env.GIFTS.list({ prefix: 'draft:', limit: 50, ...(url.searchParams.get('cursor') ? { cursor: url.searchParams.get('cursor') } : {}) });
@@ -94,6 +94,13 @@ export default {
           if (!(await env.GIFTS.get(`draft:${id}`))) return json({ error: 'Gift tidak ditemukan.' }, 404, headers);
           const token = random(32);
           await env.GIFTS.put(`admin-token:${id}:${await digest(token)}`, '1', { expirationTtl: 60 * 60 * 24 * 30 });
+          return json({ studioUrl: `${siteOrigin(env)}/studio#edit=${id}.${token}` }, 200, headers);
+        }
+        if (request.method === 'POST' && path.endsWith('/customer-link')) {
+          const id = path.split('/')[3];
+          if (!(await env.GIFTS.get(`draft:${id}`))) return json({ error: 'Gift tidak ditemukan.' }, 404, headers);
+          const token = random(32);
+          await env.GIFTS.put(`customer-token:${id}:${await digest(token)}`, '1');
           return json({ studioUrl: `${siteOrigin(env)}/studio#edit=${id}.${token}` }, 200, headers);
         }
       }

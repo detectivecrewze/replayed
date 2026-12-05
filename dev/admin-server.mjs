@@ -18,7 +18,7 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/__admin')) {
       const subpath = url.pathname.slice('/__admin'.length);
-      if (!(subpath === '/gifts' || /^\/gifts\/replay-[a-f0-9]{16}\/studio-link$/.test(subpath))) return send(res, 404, '{"error":"Not found"}');
+      if (!(subpath === '/gifts' || /^\/gifts\/replay-[a-f0-9]{16}\/(?:studio-link|customer-link)$/.test(subpath))) return send(res, 404, '{"error":"Not found"}');
       if (!['GET', 'POST'].includes(req.method)) return send(res, 405, '{"error":"Method tidak diizinkan."}');
       let body;
       if (req.method === 'POST') {
