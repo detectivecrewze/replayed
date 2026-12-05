@@ -11,7 +11,7 @@
 | 3. Story Details | Kalimat khas, hal kecil, vibe, dan pesan akhir maksimal 55 kata. |
 | 4. Video & Music | Hingga tiga MP4, masing-masing 15 detik dan 20 MB, serta playlist dari katalog `music.json` atau musik sendiri. |
 | 5. Review | Toggle untuk setiap scene, simpan, preview penuh, dan publish ketika Studio dibuka dari Magic Studio Link. |
-| 6. Finish | Preview dari opening, tautan gift, QR, salin, dan buka gift setelah publish. |
+| 6. Finish | Preview dari opening dan kartu PNG 4:5 dengan foto sampul, QR, nama, serta link gift. Setelah publish, customer bisa unduh kartu, salin link, atau buka gift. |
 
 Pada desktop, preview telepon tetap terlihat di kanan ketika form digulir. Pada ponsel, tombol **Lihat hasil** membuka preview section yang sedang diedit. Menghapus foto, tempat, momen, video, atau lagu meminta konfirmasi. Mematikan scene tidak menghapus isinya. Tanggal Greatest Hits tidak diminta; Our Timeline memakai teks waktu opsional seperti `April 2024`.
 

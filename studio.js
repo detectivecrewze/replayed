@@ -242,7 +242,73 @@ function reviewStep() {
 }
 function finishStep() {
   const published = /^https:\/\//.test(draft.publishedUrl || '');
-  return head() + `<section class="finish-card" data-card-key="finish"><div class="finish-art"><span class="finish-vinyl">u<span>↗</span></span><div class="finish-wave"></div></div><span class="finish-kicker">YOUR REPLAY IS ${published ? 'READY' : 'ALMOST READY'}</span><h3>${safe(draft.to || 'Cerita kalian')},<br>this one's for you.</h3><p>${published ? 'Gift kamu siap dibagikan. Buka untuk melihat hasilnya dari awal.' : 'Preview lengkapnya sudah bisa kamu lihat. Link dan QR untuk dibagikan muncul setelah gift diterbitkan.'}</p><div class="finish-actions"><button type="button" class="button-primary" data-full-preview>▶ Preview full gift</button>${studioAccess ? `<button type="button" class="button-primary" data-publish-gift>${published ? 'Perbarui gift ↗' : 'Terbitkan gift ↗'}</button>` : '<button type="button" class="button-secondary" data-save-now>Simpan draft</button>'}</div></section><div class="finish-share"><div id="gift-qr" class="qr-preview" aria-label="${published ? 'QR link gift' : 'QR gift belum tersedia'}">${published ? '' : '<span>♥</span><small>YOUR REPLAY<br>QR CODE</small>'}</div><div class="finish-link"><span class="small-heading">LINK GIFT KAMU</span>${published ? `<input class="input" readonly value="${safe(draft.publishedUrl)}" aria-label="Link gift"><div class="finish-actions"><button type="button" class="button-secondary" data-copy-gift>Salin link</button><button type="button" class="button-secondary" data-open-gift>Buka gift ↗</button></div>` : '<div class="link-placeholder">Link muncul setelah dipublikasikan</div><button type="button" class="button-secondary" disabled>Salin link</button>'}<p>Preview WhatsApp memakai nama penerima dan foto sampul dari gift yang sudah dipublikasikan.</p></div></div>`;
+  return head() + `<section class="finish-card" data-card-key="finish"><div class="finish-art"><span class="finish-vinyl">u<span>↗</span></span><div class="finish-wave"></div></div><span class="finish-kicker">YOUR REPLAY IS ${published ? 'READY' : 'ALMOST READY'}</span><h3>${safe(draft.to || 'Cerita kalian')},<br>this one's for you.</h3><p>${published ? 'Gift kamu siap dibagikan. Buka untuk melihat hasilnya dari awal.' : 'Preview lengkapnya sudah bisa kamu lihat. Link dan QR untuk dibagikan muncul setelah gift diterbitkan.'}</p><div class="finish-actions"><button type="button" class="button-primary" data-full-preview>▶ Preview full gift</button>${studioAccess ? `<button type="button" class="button-primary" data-publish-gift>${published ? 'Perbarui gift ↗' : 'Terbitkan gift ↗'}</button>` : '<button type="button" class="button-secondary" data-save-now>Simpan draft</button>'}</div></section>
+    <section class="finish-share" aria-label="Kartu gift untuk dibagikan"><div class="share-heading"><div><span class="small-heading">YOUR SHARE CARD</span><h3>Satu kartu untuk cerita kalian.</h3><p>Foto sampul, QR, dan link gift dalam satu gambar siap kirim.</p></div><span class="share-format">4:5 · PNG</span></div><canvas id="share-card-canvas" width="1080" height="1350" role="img" aria-label="Preview kartu Us, Replayed dengan foto sampul, QR dan link gift"></canvas><div id="gift-qr" class="qr-source" aria-hidden="true"></div><button type="button" class="button-primary share-download" data-download-card ${published ? '' : 'disabled'}>↓ Download kartu PNG</button><div class="finish-link"><span class="small-heading">LINK GIFT KAMU</span>${published ? `<input class="input" readonly value="${safe(draft.publishedUrl)}" aria-label="Link gift"><div class="finish-actions"><button type="button" class="button-secondary" data-copy-gift>Salin link</button><button type="button" class="button-secondary" data-open-gift>Buka gift ↗</button></div>` : '<div class="link-placeholder">Link muncul setelah dipublikasikan</div><button type="button" class="button-secondary" disabled>Salin link</button>'}<p>Foto pada preview WhatsApp mengikuti sampul gift yang diterbitkan.</p></div></section>`;
+}
+function drawCover(ctx, image, x, y, width, height) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const sw = width / scale, sh = height / scale;
+  ctx.drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, x, y, width, height);
+}
+function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  let line = '', lines = 0;
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      ctx.fillText(line, x, y + lines * lineHeight);
+      lines++; line = word;
+      if (lines >= maxLines - 1) break;
+    } else line = next;
+  }
+  if (line) ctx.fillText(line, x, y + lines * lineHeight, maxWidth);
+}
+async function loadCardImage(source) {
+  if (!source) return null;
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.src = source;
+  try { await image.decode(); return image; } catch { return null; }
+}
+async function renderShareCard() {
+  const canvas = $('#share-card-canvas');
+  if (!canvas) return false;
+  const ctx = canvas.getContext('2d');
+  const publishedUrl = /^https:\/\//.test(draft.publishedUrl || '') ? draft.publishedUrl : '';
+  const [cover] = await Promise.all([loadCardImage(materialize(draft.cover)), document.fonts.ready]);
+  if (!canvas.isConnected) return false;
+  const qr = publishedUrl ? $('#gift-qr canvas') : null;
+  const gradient = ctx.createLinearGradient(0, 0, 1080, 1350);
+  gradient.addColorStop(0, '#272042'); gradient.addColorStop(.48, '#0d1320'); gradient.addColorStop(1, '#0b1015');
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1080, 1350);
+  ctx.strokeStyle = '#c6ff79'; ctx.lineWidth = 5;
+  for (let i = 0; i < 6; i++) { ctx.globalAlpha = .14 - i * .017; ctx.beginPath(); ctx.ellipse(960, 125, 310 + i * 62, 205 + i * 52, -.3, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#c6ff79'; ctx.font = '72px ReplayDisplay'; ctx.fillText('us, replayed.', 64, 92);
+  ctx.fillStyle = '#9cf0e4'; ctx.font = '700 26px ReplayText'; ctx.fillText('YOUR STORY · YOUR REPLAY', 66, 126);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#f7f5f1'; ctx.font = '700 27px ReplayText'; ctx.fillText(String(draft.year || new Date().getFullYear()), 1014, 94); ctx.textAlign = 'left';
+  ctx.save(); ctx.beginPath(); ctx.roundRect(56, 174, 968, 620, 38); ctx.clip();
+  ctx.fillStyle = '#253245'; ctx.fillRect(56, 174, 968, 620);
+  if (cover) drawCover(ctx, cover, 56, 174, 968, 620);
+  const shade = ctx.createLinearGradient(0, 360, 0, 805); shade.addColorStop(0, '#080c1300'); shade.addColorStop(1, '#080c13e8');
+  ctx.fillStyle = shade; ctx.fillRect(56, 174, 968, 620); ctx.restore();
+  ctx.fillStyle = '#c6ff79'; ctx.font = '700 26px ReplayText'; ctx.fillText('MADE JUST FOR YOU', 91, 673);
+  ctx.fillStyle = '#fff'; ctx.font = '64px ReplayDisplay'; drawWrappedText(ctx, `${draft.to || 'Cerita kalian'}, this one's for you.`, 90, 743, 910, 64);
+  ctx.fillStyle = '#9cf0e4'; ctx.font = '700 26px ReplayText'; ctx.fillText('SCAN THE CODE. PLAY IT BACK.', 67, 858);
+  ctx.fillStyle = '#151d28'; ctx.beginPath(); ctx.roundRect(56, 882, 968, 386, 38); ctx.fill();
+  ctx.strokeStyle = '#c6ff7955'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#c6ff79'; ctx.beginPath(); ctx.roundRect(86, 923, 268, 268, 28); ctx.fill();
+  if (qr) ctx.drawImage(qr, 108, 945, 224, 224);
+  else { ctx.fillStyle = '#192126'; ctx.font = '96px ReplayDisplay'; ctx.fillText('u↗', 145, 1090); }
+  ctx.fillStyle = '#9cf0e4'; ctx.font = '700 25px ReplayText'; ctx.fillText(publishedUrl ? 'OPEN YOUR REPLAY' : 'READY TO SHARE SOON', 391, 962);
+  ctx.fillStyle = '#fff'; ctx.font = '51px ReplayDisplay'; drawWrappedText(ctx, draft.to || 'Our replay', 390, 1032, 578, 54);
+  const url = publishedUrl ? new URL(publishedUrl) : null;
+  ctx.fillStyle = '#c6ff79'; ctx.font = '700 25px ReplayText';
+  ctx.fillText(url?.hostname || 'Link muncul setelah publish', 391, 1125, 585);
+  if (url) { ctx.fillStyle = '#c5cad3'; ctx.font = '25px ReplayText'; ctx.fillText(url.pathname, 391, 1163, 585); }
+  ctx.fillStyle = '#929da7'; ctx.font = '700 23px ReplayText'; ctx.fillText(`FROM ${draft.from || 'SOMEONE SPECIAL'}`, 88, 1230, 880);
+  ctx.fillStyle = '#858d9b'; ctx.font = '700 22px ReplayText'; ctx.fillText('US, REPLAYED · A STORY WORTH REPLAYING', 67, 1322);
+  return Boolean(publishedUrl && cover && qr);
 }
 function render() {
   const previousScroll = window.scrollY;
@@ -256,7 +322,10 @@ function render() {
   $('#steps').innerHTML = STEPS.map(([name], index) => `<button type="button" class="step-tab ${index === step ? 'active' : index < step ? 'done' : ''}" data-step="${index}" ${index === step ? 'aria-current="step"' : ''}><span>${index < step ? '✓' : String(index + 1).padStart(2, '0')}</span>${name}</button>`).join('');
   $('#editor-content').innerHTML = [aboutStep, momentsStep, storyStep, mediaStep, reviewStep, finishStep][step]();
   for (const card of document.querySelectorAll('#editor-content details.form-card')) if (openCards.has(card.dataset.cardKey)) card.open = true;
-  if (step === 5 && /^https:\/\//.test(draft.publishedUrl || '') && window.QRCode) new window.QRCode($('#gift-qr'), { text: draft.publishedUrl, width: 126, height: 126, colorDark: '#111720', colorLight: '#c6ff79', correctLevel: window.QRCode.CorrectLevel.H });
+  if (step === 5) {
+    if (/^https:\/\//.test(draft.publishedUrl || '') && window.QRCode) new window.QRCode($('#gift-qr'), { text: draft.publishedUrl, width: 224, height: 224, colorDark: '#192126', colorLight: '#c6ff79', correctLevel: window.QRCode.CorrectLevel.H });
+    renderShareCard().then(ready => { if ($('#share-card-canvas')) $('[data-download-card]').disabled = !ready; });
+  }
   if (step === 3) renderMusicResults();
   $('#back-step').disabled = step === 0;
   $('#next-step').hidden = step === STEPS.length - 1;
@@ -493,6 +562,20 @@ document.addEventListener('click', async event => {
   }
   if (button.dataset.copyGift !== undefined && draft.publishedUrl) { navigator.clipboard.writeText(draft.publishedUrl).then(() => { button.textContent = 'Tersalin ✓'; }); return; }
   if (button.dataset.openGift !== undefined && draft.publishedUrl) { window.open(draft.publishedUrl, '_blank', 'noopener'); return; }
+  if (button.dataset.downloadCard !== undefined && draft.publishedUrl) {
+    button.disabled = true;
+    try {
+      if (!(await renderShareCard())) throw Error('Foto sampul atau QR belum dapat dimuat. Coba buka ulang langkah ini.');
+      const canvas = $('#share-card-canvas');
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw Error('Kartu belum dapat dibuat. Coba lagi.');
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = `us-replayed-${(draft.to || 'gift').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gift'}.png`;
+      link.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) { $('#upload-feedback').textContent = error.message; $('#upload-feedback').hidden = false; }
+    finally { button.disabled = false; }
+    return;
+  }
   if (button.dataset.saveNow !== undefined) saveNow();
 });
 $('#back-step').addEventListener('click', () => goStep(step - 1));

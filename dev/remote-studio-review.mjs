@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 if (!process.env.PLAYWRIGHT_MODULE || !process.env.CHROME_EXECUTABLE) throw Error('Playwright environment is required.');
@@ -27,6 +27,19 @@ try {
   await page.locator('[data-step="5"]').click();
   assert.equal(await page.locator('.finish-link input').inputValue(), `${publicSite}/${id}`);
   assert.ok(await page.locator('#gift-qr img').count() > 0);
+  await page.locator('[data-download-card]:not([disabled])').waitFor({ timeout: 5000 }).catch(async error => {
+    const state = await page.evaluate(() => ({ qrPresent: !!document.querySelector('#gift-qr canvas'), feedback: document.querySelector('#upload-feedback')?.textContent }));
+    throw Error(`Card download unavailable: ${JSON.stringify(state)}. ${error.message}`);
+  });
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('[data-download-card]').click();
+  const download = await downloadPromise;
+  assert.match(download.suggestedFilename(), /^us-replayed-.*\.png$/);
+  const image = await readFile(await download.path());
+  assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(image.readUInt32BE(16), 1080);
+  assert.equal(image.readUInt32BE(20), 1350);
+  if (process.env.CARD_CAPTURE) await writeFile(process.env.CARD_CAPTURE, image);
   await page.locator('[data-full-preview]').click();
   await page.waitForFunction(() => document.querySelector('#full-preview')?.contentWindow?.UsReplayed?.getConfig().to === 'Preview QA');
   await page.locator('#close-preview').click();
