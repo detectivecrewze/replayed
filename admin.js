@@ -7,7 +7,7 @@ let gifts = [], cursor = null;
 const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 function feedback(message, error = false) { $('#feedback').textContent = message; $('#feedback').classList.toggle('error', error); }
 async function request(path = '', options = {}) {
-  const response = await fetch(endpoint + path, { ...options, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(options.method === 'POST' ? { 'content-type': 'application/json', 'x-admin-intent': 'yes' } : {}), ...options.headers } });
+  const response = await fetch(endpoint + path, { ...options, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(options.method === 'POST' ? { 'content-type': 'application/json', ...(local ? { 'x-admin-intent': 'yes' } : {}) } : {}), ...options.headers } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Error(data.error || `Gagal terhubung (${response.status}).`);
   return data;
