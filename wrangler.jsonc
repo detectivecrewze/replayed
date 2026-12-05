@@ -5,7 +5,7 @@
   "workers_dev": true,
   "routes": [{ "pattern": "api-us.for-you-always.my.id", "custom_domain": true }],
   "vars": {
-    "SITE_ORIGIN": "https://replayed-seven.vercel.app",
+    "SITE_ORIGIN": "https://us.for-you-always.my.id",
     "STUDIO_ORIGINS": "https://us.for-you-always.my.id,https://replayed-seven.vercel.app,http://localhost:3136,http://localhost:3137"
   },
   "kv_namespaces": [

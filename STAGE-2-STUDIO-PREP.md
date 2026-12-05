@@ -19,10 +19,10 @@ Pada desktop, preview telepon tetap terlihat di kanan ketika form digulir. Pada 
 
 Demo Studio di `/studio.html` menyimpan draft di IndexedDB dan tidak bisa menerbitkan gift. Admin dapat membuat Magic Studio Link melalui `POST /admin/gifts` pada Worker dengan `ADMIN_TOKEN`. Tautan tersebut membuka draft privat, menyimpan media ke R2, dan mengizinkan publish. Token Studio disimpan sebagai hash di KV dan tidak masuk ke URL gift penerima. Gift penerima hanya membaca snapshot `public:` yang sudah diterbitkan.
 
-Worker mengembalikan link gift di `SITE_ORIGIN`. Sementara domain `us.for-you-always.my.id` mengalami masalah TLS 525, `SITE_ORIGIN` diarahkan ke `https://replayed-seven.vercel.app`. Setelah domain khusus aktif, ubah `SITE_ORIGIN` dan daftar `STUDIO_ORIGINS` lalu deploy ulang Worker. Vercel route `/:giftId` menampilkan metadata nama penerima dan foto sampul untuk WhatsApp, lalu membuka Gift Pages dengan snapshot publik.
+Worker mengembalikan link gift di `SITE_ORIGIN`, sekarang `https://us.for-you-always.my.id`. Vercel route `/replay-...` menampilkan metadata nama penerima dan foto sampul untuk WhatsApp, lalu membuka Gift Pages dengan snapshot publik. Studio customer memakai `/studio#edit=...` tanpa `.html`.
 
 ## Batas tahap ini
 
-Admin Editor, storefront, dan DOKU belum terhubung. Pembuatan Magic Studio Link masih melalui endpoint admin. Jangan mengirim link demo lokal sebagai gift customer. Video contoh di fixture boleh lebih panjang dari batas upload customer; batas 15 detik berlaku untuk upload baru.
+Dashboard Admin tersedia untuk membuat dan melihat gift serta membuka Studio; storefront dan DOKU belum terhubung. Jangan mengirim link demo lokal sebagai gift customer. Video contoh di fixture boleh lebih panjang dari batas upload customer; batas 15 detik berlaku untuk upload baru.
 
 Jalankan `npm run check`, `npm run build`, dan tes browser opsional di `tests/studio-review.mjs`. `tests/publish.test.mjs` memeriksa token, upload, publish, dan metadata. `dev/worker-smoke.mjs` serta `dev/remote-studio-review.mjs` memeriksa Worker terisolasi dan alur Studio jarak jauh.

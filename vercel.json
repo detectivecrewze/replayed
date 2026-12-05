@@ -3,5 +3,9 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/:giftId", "destination": "/api/share?id=:giftId" }]
+  "rewrites": [
+    { "source": "/studio", "destination": "/studio.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/:giftId", "destination": "/api/share?id=:giftId" }
+  ]
 }

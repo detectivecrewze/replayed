@@ -1,8 +1,10 @@
 # Us, Replayed — Gift Pages and Studio
 
-This repo includes Stage 1 Gift Pages and the six-step Stage 2 customer Studio. Studio supports per-scene toggles, local demo drafts, section-specific photo uploads, video and music, a fixed live preview on desktop, mobile preview pop-ups, and full-flow preview. A Magic Studio Link connects an authorized Studio draft to the dedicated Cloudflare Worker, KV, and shared R2 media bucket. Authorized Studio users can publish a public gift with a QR code and WhatsApp metadata. Admin Editor and checkout are separate future stages.
+This repo includes Stage 1 Gift Pages, the six-step Stage 2 customer Studio, and the Stage 3 Admin dashboard. Studio supports per-scene toggles, local demo drafts, section-specific photo uploads, video and music, a fixed live preview on desktop, mobile preview pop-ups, and full-flow preview. A Magic Studio Link connects an authorized Studio draft to the dedicated Cloudflare Worker, KV, and shared R2 media bucket. Authorized Studio users can publish a public gift with a QR code and WhatsApp metadata. The Admin dashboard creates and lists gifts in real KV and opens Studio with a separate admin link. Checkout remains a later stage.
 
 See [Stage 2 Studio Editor](./STAGE-2-STUDIO-PREP.md) for the current form, access, and publish flow.
+
+For local admin work against the real Worker and KV, run `npm run dev:admin` and open `http://127.0.0.1:3140/admin`. The admin token stays in the ignored `.env.admin` file on the local server. See [Admin dashboard](./ADMIN-DASHBOARD.md). The public gift URL is `https://us.for-you-always.my.id/replay-…` without `.html`; Studio and Admin have `/studio` and `/admin` routes.
 
 ```powershell
 cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed
@@ -29,4 +31,4 @@ Run `npm run check` for syntax, model, and Worker checks, and `npm run build` fo
 
 ## Vercel preview
 
-`vercel.json` selects the **Other** framework, runs `npm run build`, and serves the `dist/` folder with a serverless metadata route for public gift links. The local Node preview server lives under `dev/` and is not part of the deployed website. The Vercel project root should be this repository root. `US_REPLAYED_API_ORIGIN` is optional; it defaults to `https://api-us.for-you-always.my.id`. The Worker requires its dedicated KV namespace, shared R2 bucket, and `ADMIN_TOKEN` secret. Its `SITE_ORIGIN` currently uses the Vercel preview domain until the intended `us.for-you-always.my.id` TLS configuration is fixed.
+`vercel.json` selects the **Other** framework, runs `npm run build`, and serves the `dist/` folder with a serverless metadata route for public gift links. The local Node preview server lives under `dev/` and is not part of the deployed website. The Vercel project root should be this repository root. `US_REPLAYED_API_ORIGIN` is optional; it defaults to `https://api-us.for-you-always.my.id`. The Worker requires its dedicated KV namespace, shared R2 bucket, and `ADMIN_TOKEN` secret. `SITE_ORIGIN` uses `https://us.for-you-always.my.id`.

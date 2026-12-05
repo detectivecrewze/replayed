@@ -1,0 +1,20 @@
+# Admin dashboard — Us, Replayed
+
+Dashboard ini memakai Worker `us-replayed-api`, KV namespace Us, Replayed yang asli, dan bucket R2 media bersama dengan prefix `us-replayed/`. Tidak ada KV atau database lokal. Gift QA yang dibuat di sini benar-benar tersimpan di KV asli; beri nama jelas agar mudah dibedakan dari gift customer.
+
+## Uji lokal
+
+```powershell
+cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed
+npm run dev:admin
+```
+
+Buka `http://127.0.0.1:3140/admin`. Server lokal membaca `US_REPLAYED_ADMIN_TOKEN` dari `.env.admin` yang diabaikan Git, lalu meneruskan hanya permintaan admin yang diperlukan ke Worker. Browser tidak menerima token admin. Server hanya mendengarkan di `127.0.0.1`.
+
+Di dashboard, pilih Couple atau Crush, isi nama bila tersedia, lalu **Buat gift & Studio Link**. Link customer yang baru tampil sekali untuk disalin. **Buka Studio** pada daftar membuat link admin baru tanpa mematikan link customer. Studio menyimpan draft di KV dan media di R2. Setelah publish, daftar menampilkan link gift publik `/replay-...` tanpa `.html`.
+
+## Situs online
+
+`https://us.for-you-always.my.id/admin` memerlukan `ADMIN_TOKEN` yang dimasukkan ke form. Token disimpan hanya di session storage tab tersebut, bukan di build Vercel. Jika tidak ingin menyalin token ke browser, gunakan dashboard lokal di atas. Link Studio customer `/studio#edit=...` berisi akses edit; bagikan hanya kepada pemilik gift.
+
+Dashboard ini mengelola pembuatan, daftar, dan akses edit. Integrasi checkout, pesanan, serta layanan terima jadi otomatis belum dibuat. Pembuatan gift melalui dashboard sekarang adalah tindakan admin manual.

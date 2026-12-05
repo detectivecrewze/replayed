@@ -7,7 +7,7 @@ test('magic link protects draft, upload, publish, and WhatsApp metadata', async 
   const values = new Map(), files = new Map();
   const env = {
     ADMIN_TOKEN: 'admin-test-secret', SITE_ORIGIN: 'https://us.for-you-always.my.id',
-    GIFTS: { async put(key, value) { values.set(key, value); }, async get(key, type) { const value = values.get(key); return type === 'json' && value ? JSON.parse(value) : value; } },
+    GIFTS: { async put(key, value) { values.set(key, value); }, async get(key, type) { const value = values.get(key); return type === 'json' && value ? JSON.parse(value) : value; }, async list({ prefix }) { return { keys: [...values.keys()].filter(name => name.startsWith(prefix)).map(name => ({ name })), list_complete: true }; } },
     MEDIA: { async put(key, value, options) { files.set(key, { value, options }); }, async get(key) { const file = files.get(key); return file && { body: file.value, writeHttpMetadata(headers) { headers.set('content-type', file.options.httpMetadata.contentType); } }; } },
   };
   const call = (path, init = {}) => worker.fetch(new Request(`https://api-us.for-you-always.my.id${path}`, init), env);
@@ -16,6 +16,7 @@ test('magic link protects draft, upload, publish, and WhatsApp metadata', async 
   assert.equal(created.status, 201);
   const { id, studioUrl } = await created.json();
   assert.match(studioUrl, /#edit=replay-/);
+  assert.match(studioUrl, /\/studio#edit=/);
   const token = new URL(studioUrl).hash.split('.')[1];
   assert.equal((await call(`/studio/${id}`)).status, 401);
   const auth = { authorization: `Bearer ${token}` };
@@ -32,6 +33,14 @@ test('magic link protects draft, upload, publish, and WhatsApp metadata', async 
   assert.equal((await published.json()).url, `https://us.for-you-always.my.id/${id}`);
   assert.equal((await (await call(`/public/${id}`)).json()).to, 'Nara');
   assert.equal((await call(new URL(cover).pathname)).status, 200);
+  assert.equal((await call('/admin/gifts')).status, 401);
+  const listed = await (await call('/admin/gifts', { headers: { authorization: 'Bearer admin-test-secret' } })).json();
+  assert.equal(listed.gifts[0].status, 'published');
+  assert.equal(listed.gifts[0].giftUrl, `https://us.for-you-always.my.id/${id}`);
+  const adminLink = await (await call(`/admin/gifts/${id}/studio-link`, { method: 'POST', headers: { authorization: 'Bearer admin-test-secret' } })).json();
+  const adminToken = new URL(adminLink.studioUrl).hash.split('.')[1];
+  assert.equal((await call(`/studio/${id}`, { headers: { authorization: `Bearer ${adminToken}` } })).status, 200);
+  assert.equal((await call(`/studio/${id}`, { headers: auth })).status, 200);
 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => call(new URL(url).pathname);

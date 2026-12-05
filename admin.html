@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d13">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin Studio — Us, Replayed</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./admin.css">
+  <script src="./runtime-config.js"></script>
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><span class="brand-icon">u<span>↗</span></span><span>us, replayed<em>.</em><small>ADMIN STUDIO</small></span></a><span class="topbar-right"><i></i> REAL KV · REAL MEDIA</span></header>
+  <main class="dashboard">
+    <section class="hero"><div><span class="eyebrow">YOUR GIFT CONTROL ROOM</span><h1>Every story,<br><em>one place.</em></h1><p>Buat gift baru, pantau draft, dan buka Studio untuk mengeditnya. Semua perubahan tersimpan di Worker dan KV Us, Replayed yang asli.</p></div><div class="hero-disc" aria-hidden="true"><span>u↗</span></div></section>
+    <section id="login-panel" class="login-panel" hidden><span class="eyebrow">INTERNAL ACCESS</span><h2>Masuk ke Admin Studio</h2><p>Token hanya disimpan selama tab ini terbuka. Untuk uji lokal, jalankan <code>npm run dev:admin</code> agar token tetap di server lokal.</p><form id="login-form"><label for="admin-token">Admin token</label><input id="admin-token" type="password" autocomplete="off" required placeholder="Tempel token admin"><button class="primary" type="submit">Buka dashboard ↗</button></form></section>
+    <div id="dashboard-content" hidden>
+      <section class="overview" aria-label="Ringkasan gift"><div><small>TOTAL GIFT TERBACA</small><strong id="total-count">—</strong></div><div><small>MASIH DRAFT</small><strong id="draft-count">—</strong></div><div><small>SUDAH TERBIT</small><strong id="published-count">—</strong></div></section>
+      <section class="content-grid">
+        <div class="create-card"><span class="eyebrow">01 / NEW REPLAY</span><h2>Buat gift baru<span>.</span></h2><p>Isi nama bila sudah tahu. Customer tetap bisa menggantinya di Studio.</p><form id="create-form"><fieldset><legend>Jenis cerita</legend><div class="mode-choice"><label><input type="radio" name="mode" value="couple" checked><span>♥ Couple</span></label><label><input type="radio" name="mode" value="crush"><span>✳ Crush</span></label></div></fieldset><label for="from">Dari siapa <small>opsional</small></label><input id="from" name="from" maxlength="35" placeholder="Nama pengirim"><label for="to">Untuk siapa <small>opsional</small></label><input id="to" name="to" maxlength="35" placeholder="Nama penerima"><button class="primary" type="submit">＋ Buat gift & Studio Link</button></form><div id="new-link" class="new-link" hidden></div></div>
+        <div class="list-card"><div class="list-heading"><div><span class="eyebrow">02 / YOUR GIFTS</span><h2>Daftar gift<span>.</span></h2></div><button id="refresh" class="ghost" type="button" aria-label="Muat ulang daftar">↻ Refresh</button></div><div class="list-controls"><input id="search" type="search" placeholder="Cari nama atau ID gift" aria-label="Cari gift"><select id="status-filter" aria-label="Filter status"><option value="all">Semua status</option><option value="draft">Draft</option><option value="published">Sudah terbit</option></select></div><div id="gift-list" class="gift-list" aria-live="polite"></div><button id="load-more" class="ghost load-more" type="button" hidden>Muat gift berikutnya ↓</button></div>
+      </section>
+    </div>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

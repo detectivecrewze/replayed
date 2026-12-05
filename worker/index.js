@@ -23,7 +23,17 @@ function cleanConfig(config) {
 async function editAllowed(request, env, id) {
   const token = request.headers.get('authorization')?.replace(/^Bearer /i, '') || '';
   if (!idPattern.test(id) || !/^[a-f0-9]{64}$/.test(token)) return false;
-  return (await env.GIFTS.get(`token:${id}`)) === await digest(token);
+  const hash = await digest(token);
+  const [customer, admin] = await Promise.all([env.GIFTS.get(`token:${id}`), env.GIFTS.get(`admin-token:${id}`)]);
+  return customer === hash || admin === hash;
+}
+const siteOrigin = env => env.SITE_ORIGIN || 'https://us.for-you-always.my.id';
+const adminAllowed = (request, env) => Boolean(env.ADMIN_TOKEN) && request.headers.get('authorization') === `Bearer ${env.ADMIN_TOKEN}`;
+async function giftMeta(env, id) {
+  const saved = await env.GIFTS.get(`meta:${id}`, 'json');
+  if (saved) return { ...saved, id, giftUrl: saved.status === 'published' ? `${siteOrigin(env)}/${id}` : null };
+  const [draft, published] = await Promise.all([env.GIFTS.get(`draft:${id}`, 'json'), env.GIFTS.get(`public:${id}`)]);
+  return { id, from: draft?.from || '', to: draft?.to || '', mode: draft?.mode || 'couple', status: published ? 'published' : 'draft', createdAt: null, updatedAt: null, giftUrl: published ? `${siteOrigin(env)}/${id}` : null };
 }
 function mediaType(value) {
   const types = { 'image/jpeg': ['jpg', 15], 'image/png': ['png', 15], 'image/webp': ['webp', 15], 'video/mp4': ['mp4', 20], 'audio/mpeg': ['mp3', 10], 'audio/mp4': ['m4a', 10] };
@@ -36,27 +46,47 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     try {
       if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
-      if (path === '/admin/gifts' && request.method === 'POST') {
-        if (!env.ADMIN_TOKEN || request.headers.get('authorization') !== `Bearer ${env.ADMIN_TOKEN}`) return json({ error: 'Unauthorized' }, 401, headers);
-        const body = await request.json();
-        const mode = body.mode === 'crush' ? 'crush' : 'couple';
-        const id = `replay-${random(8)}`, token = random(32);
-        const draft = structuredClone(fixtures[mode]);
-        Object.assign(draft, { from: '', to: '', cover: '', photos: [], topPlaces: [], moments: [], timelinePeriods: [], videos: [], musicTracks: [], asOf: '' });
-        await env.GIFTS.put(`token:${id}`, await digest(token));
-        await env.GIFTS.put(`draft:${id}`, JSON.stringify(draft));
-        return json({ id, studioUrl: `${env.SITE_ORIGIN || 'https://us.for-you-always.my.id'}/studio.html#edit=${id}.${token}` }, 201, headers);
+      if (path === '/admin/gifts' || /^\/admin\/gifts\/replay-[a-f0-9]{16}\/studio-link$/.test(path)) {
+        if (!adminAllowed(request, env)) return json({ error: 'Unauthorized' }, 401, headers);
+        if (path === '/admin/gifts' && request.method === 'GET') {
+          const listed = await env.GIFTS.list({ prefix: 'draft:', limit: 50, ...(url.searchParams.get('cursor') ? { cursor: url.searchParams.get('cursor') } : {}) });
+          const gifts = await Promise.all(listed.keys.map(key => giftMeta(env, key.name.slice(6))));
+          gifts.sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+          return json({ gifts, cursor: listed.list_complete ? null : listed.cursor }, 200, headers);
+        }
+        if (path === '/admin/gifts' && request.method === 'POST') {
+          const body = await request.json();
+          const mode = body.mode === 'crush' ? 'crush' : 'couple';
+          const id = `replay-${random(8)}`, token = random(32);
+          const draft = structuredClone(fixtures[mode]);
+          Object.assign(draft, { from: String(body.from || '').trim().slice(0, 35), to: String(body.to || '').trim().slice(0, 35), cover: '', photos: [], topPlaces: [], moments: [], timelinePeriods: [], videos: [], musicTracks: [], asOf: '' });
+          const stamp = new Date().toISOString();
+          const meta = { from: draft.from, to: draft.to, mode, status: 'draft', createdAt: stamp, updatedAt: stamp };
+          await env.GIFTS.put(`token:${id}`, await digest(token));
+          await env.GIFTS.put(`draft:${id}`, JSON.stringify(draft));
+          await env.GIFTS.put(`meta:${id}`, JSON.stringify(meta));
+          return json({ id, studioUrl: `${siteOrigin(env)}/studio#edit=${id}.${token}` }, 201, headers);
+        }
+        if (request.method === 'POST' && path.endsWith('/studio-link')) {
+          const id = path.split('/')[3];
+          if (!(await env.GIFTS.get(`draft:${id}`))) return json({ error: 'Gift tidak ditemukan.' }, 404, headers);
+          const token = random(32);
+          await env.GIFTS.put(`admin-token:${id}`, await digest(token));
+          return json({ studioUrl: `${siteOrigin(env)}/studio#edit=${id}.${token}` }, 200, headers);
+        }
       }
       const studio = path.match(/^\/studio\/(replay-[a-f0-9]{16})(?:\/(media|publish))?$/);
       if (studio) {
         const [, id, action] = studio;
         if (!(await editAllowed(request, env, id))) return json({ error: 'Studio link tidak valid.' }, 401, headers);
-        if (!action && request.method === 'GET') return json({ id, draft: await env.GIFTS.get(`draft:${id}`, 'json'), publishedUrl: (await env.GIFTS.get(`public:${id}`)) ? `${env.SITE_ORIGIN || 'https://us.for-you-always.my.id'}/${id}` : null }, 200, headers);
+        if (!action && request.method === 'GET') return json({ id, draft: await env.GIFTS.get(`draft:${id}`, 'json'), publishedUrl: (await env.GIFTS.get(`public:${id}`)) ? `${siteOrigin(env)}/${id}` : null }, 200, headers);
         if (!action && request.method === 'PUT') {
           const text = await request.text();
           if (text.length > 700_000) return json({ error: 'Draft terlalu besar.' }, 413, headers);
           const draft = JSON.parse(text);
           await env.GIFTS.put(`draft:${id}`, JSON.stringify(draft));
+          const old = await giftMeta(env, id);
+          await env.GIFTS.put(`meta:${id}`, JSON.stringify({ from: String(draft.from || '').slice(0, 35), to: String(draft.to || '').slice(0, 35), mode: draft.mode === 'crush' ? 'crush' : 'couple', status: old.status, createdAt: old.createdAt, updatedAt: new Date().toISOString() }));
           return json({ saved: true }, 200, headers);
         }
         if (action === 'media' && request.method === 'POST') {
@@ -73,7 +103,9 @@ export default {
           const draft = cleanConfig(await request.json());
           await env.GIFTS.put(`draft:${id}`, JSON.stringify(draft));
           await env.GIFTS.put(`public:${id}`, JSON.stringify(draft));
-          return json({ url: `${env.SITE_ORIGIN || 'https://us.for-you-always.my.id'}/${id}` }, 200, headers);
+          const old = await giftMeta(env, id);
+          await env.GIFTS.put(`meta:${id}`, JSON.stringify({ from: String(draft.from || '').slice(0, 35), to: String(draft.to || '').slice(0, 35), mode: draft.mode === 'crush' ? 'crush' : 'couple', status: 'published', createdAt: old.createdAt, updatedAt: new Date().toISOString() }));
+          return json({ url: `${siteOrigin(env)}/${id}` }, 200, headers);
         }
       }
       const publicGift = path.match(/^\/public\/(replay-[a-f0-9]{16})$/);
