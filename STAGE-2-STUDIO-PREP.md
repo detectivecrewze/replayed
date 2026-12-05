@@ -19,7 +19,7 @@ Pada desktop, preview telepon tetap terlihat di kanan ketika form digulir. Pada 
 
 Demo Studio di `/studio` menyimpan draft di IndexedDB dan tidak bisa menerbitkan gift. Admin dapat membuat Magic Studio Link melalui dashboard. Tautan tersebut membuka draft privat, menyimpan media ke R2, dan mengizinkan publish. Token edit tetap berada pada bagian `#edit=` di alamat Studio sehingga link lengkap dapat disalin dan refresh tetap membuka draft yang sama. Dashboard dapat membuat link customer tambahan untuk gift yang sudah ada tanpa mematikan link sebelumnya. **Buka Studio** membuat link admin yang berlaku 30 hari. Token Studio disimpan sebagai hash di KV dan tidak masuk ke URL gift penerima. Gift penerima hanya membaca snapshot `public:` yang sudah diterbitkan.
 
-Worker mengembalikan link gift di `SITE_ORIGIN`, sekarang `https://us.for-you-always.my.id`. Vercel route `/replay-...` menampilkan metadata nama penerima dan foto sampul untuk WhatsApp, lalu membuka Gift Pages dengan snapshot publik. Studio customer memakai `/studio#edit=...` tanpa `.html`.
+Worker mengembalikan link gift di `SITE_ORIGIN`, sekarang `https://us.for-you-always.my.id`. Vercel route `/auto-...` dan gift lama `/replay-...` menampilkan metadata nama penerima dan foto sampul untuk WhatsApp, lalu membuka Gift Pages dengan snapshot publik. Studio customer memakai `/studio#edit=...` tanpa `.html`.
 
 ## Batas tahap ini
 

@@ -1,8 +1,8 @@
 import { fixtures, activeScenes } from '../model.js';
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
-const idPattern = /^replay-[a-f0-9]{16}$/;
-const mediaPattern = /^\/media\/(replay-[a-f0-9]{16})\/([a-f0-9]{32}\.(?:jpe?g|png|webp|mp4|mp3|m4a))$/;
+const idPattern = /^(?:replay|auto)-[a-f0-9]{16}$/;
+const mediaPattern = /^\/media\/((?:replay|auto)-[a-f0-9]{16})\/([a-f0-9]{32}\.(?:jpe?g|png|webp|mp4|mp3|m4a))$/;
 const hex = bytes => [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
 const random = count => hex(crypto.getRandomValues(new Uint8Array(count)));
 async function digest(value) { return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))); }
@@ -56,6 +56,19 @@ function mediaType(value) {
   const types = { 'image/jpeg': ['jpg', 15], 'image/png': ['png', 15], 'image/webp': ['webp', 15], 'video/mp4': ['mp4', 20], 'audio/mpeg': ['mp3', 10], 'audio/mp4': ['m4a', 10] };
   return types[value?.split(';')[0]?.toLowerCase()];
 }
+async function deleteGiftKv(env, id) {
+  const keys = [`token:${id}`, `draft:${id}`, `meta:${id}`, `public:${id}`];
+  for (const prefix of [`customer-token:${id}:`, `admin-token:${id}`]) {
+    let cursor;
+    do {
+      const page = await env.GIFTS.list({ prefix, limit: 1000, ...(cursor ? { cursor } : {}) });
+      keys.push(...page.keys.map(key => key.name));
+      cursor = page.list_complete ? null : page.cursor;
+    } while (cursor);
+  }
+  const unique = [...new Set(keys)];
+  for (let index = 0; index < unique.length; index += 20) await Promise.all(unique.slice(index, index + 20).map(key => env.GIFTS.delete(key)));
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname;
@@ -68,7 +81,7 @@ export default {
         if (!env.ADMIN_DASHBOARD_PASSWORD || !env.ADMIN_TOKEN || password !== env.ADMIN_DASHBOARD_PASSWORD) return json({ error: 'Password salah.' }, 401, headers);
         return json(await newAdminSession(env), 200, headers);
       }
-      if (path === '/admin/gifts' || /^\/admin\/gifts\/replay-[a-f0-9]{16}\/(?:studio-link|customer-link)$/.test(path)) {
+      if (path === '/admin/gifts' || /^\/admin\/gifts\/(?:replay|auto)-[a-f0-9]{16}(?:\/(?:studio-link|customer-link))?$/.test(path)) {
         if (!(await adminAllowed(request, env))) return json({ error: 'Unauthorized' }, 401, headers);
         if (path === '/admin/gifts' && request.method === 'GET') {
           const listed = await env.GIFTS.list({ prefix: 'draft:', limit: 50, ...(url.searchParams.get('cursor') ? { cursor: url.searchParams.get('cursor') } : {}) });
@@ -77,11 +90,10 @@ export default {
           return json({ gifts, cursor: listed.list_complete ? null : listed.cursor }, 200, headers);
         }
         if (path === '/admin/gifts' && request.method === 'POST') {
-          const body = await request.json();
-          const mode = body.mode === 'crush' ? 'crush' : 'couple';
-          const id = `replay-${random(8)}`, token = random(32);
+          const mode = 'couple';
+          const id = `auto-${random(8)}`, token = random(32);
           const draft = structuredClone(fixtures[mode]);
-          Object.assign(draft, { from: String(body.from || '').trim().slice(0, 35), to: String(body.to || '').trim().slice(0, 35), cover: '', photos: [], topPlaces: [], moments: [], timelinePeriods: [], videos: [], musicTracks: [], asOf: '' });
+          Object.assign(draft, { from: '', to: '', cover: '', photos: [], topPlaces: [], moments: [], timelinePeriods: [], videos: [], musicTracks: [], asOf: '' });
           const stamp = new Date().toISOString();
           const meta = { from: draft.from, to: draft.to, mode, status: 'draft', createdAt: stamp, updatedAt: stamp };
           await env.GIFTS.put(`token:${id}`, await digest(token));
@@ -103,8 +115,16 @@ export default {
           await env.GIFTS.put(`customer-token:${id}:${await digest(token)}`, '1');
           return json({ studioUrl: `${siteOrigin(env)}/studio#edit=${id}.${token}` }, 200, headers);
         }
+        if (request.method === 'DELETE' && idPattern.test(path.split('/')[3] || '') && path.split('/').length === 4) {
+          const id = path.split('/')[3];
+          const body = await request.json().catch(() => ({}));
+          if (body.confirmId !== id) return json({ error: 'Konfirmasi ID gift tidak cocok.' }, 400, headers);
+          if (!(await env.GIFTS.get(`draft:${id}`))) return json({ error: 'Gift tidak ditemukan.' }, 404, headers);
+          await deleteGiftKv(env, id);
+          return json({ deleted: true, id }, 200, headers);
+        }
       }
-      const studio = path.match(/^\/studio\/(replay-[a-f0-9]{16})(?:\/(media|publish))?$/);
+      const studio = path.match(/^\/studio\/((?:replay|auto)-[a-f0-9]{16})(?:\/(media|publish))?$/);
       if (studio) {
         const [, id, action] = studio;
         if (!(await editAllowed(request, env, id))) return json({ error: 'Studio link tidak valid.' }, 401, headers);
@@ -137,10 +157,10 @@ export default {
           return json({ url: `${siteOrigin(env)}/${id}` }, 200, headers);
         }
       }
-      const publicGift = path.match(/^\/public\/(replay-[a-f0-9]{16})$/);
+      const publicGift = path.match(/^\/public\/((?:replay|auto)-[a-f0-9]{16})$/);
       if (publicGift && request.method === 'GET') {
         const gift = await env.GIFTS.get(`public:${publicGift[1]}`, 'json');
-        return gift ? json(gift, 200, { ...headers, 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' }) : json({ error: 'Gift belum tersedia.' }, 404, headers);
+        return gift ? json(gift, 200, { ...headers, 'access-control-allow-origin': '*', 'cache-control': 'no-store' }) : json({ error: 'Gift belum tersedia.' }, 404, headers);
       }
       const media = path.match(mediaPattern);
       if (media && (request.method === 'GET' || request.method === 'HEAD')) {

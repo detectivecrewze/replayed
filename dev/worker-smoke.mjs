@@ -5,7 +5,7 @@ const base = 'https://us-replayed-api.aldoramadhan16.workers.dev';
 const secretLine = (await readFile(new URL('../.env.admin', import.meta.url), 'utf8')).split(/\r?\n/).find(line => line.startsWith('US_REPLAYED_ADMIN_TOKEN='));
 if (!secretLine) throw Error('Admin token file is missing.');
 const adminToken = secretLine.slice('US_REPLAYED_ADMIN_TOKEN='.length).trim();
-const create = await fetch(`${base}/admin/gifts`, { method: 'POST', headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'couple' }) });
+const create = await fetch(`${base}/admin/gifts`, { method: 'POST', headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'application/json' }, body: '{}' });
 assert.equal(create.status, 201);
 const { id, studioUrl } = await create.json();
 await writeFile(new URL('../.env.smoke', import.meta.url), `STUDIO_URL=${studioUrl}\n`);

@@ -909,7 +909,7 @@ window.UsReplayed = {
 };
 build(); raf = requestAnimationFrame(tick);
 const publicGiftId = new URLSearchParams(location.search).get('gift');
-if (/^replay-[a-f0-9]{16}$/.test(publicGiftId || '')) {
+if (/^(?:replay|auto)-[a-f0-9]{16}$/.test(publicGiftId || '')) {
   const apiOrigin = (new URLSearchParams(location.search).get('api') || window.US_REPLAYED_API_ORIGIN || 'https://api-us.for-you-always.my.id').replace(/\/$/, '');
   fetch(`${apiOrigin}/public/${publicGiftId}`).then(response => { if (!response.ok) throw Error('Gift belum tersedia.'); return response.json(); }).then(gift => window.UsReplayed.load(gift)).catch(() => toast('Gift belum dapat dibuka. Coba lagi sebentar.'));
 }

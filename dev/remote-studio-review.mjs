@@ -6,7 +6,7 @@ if (!process.env.PLAYWRIGHT_MODULE || !process.env.CHROME_EXECUTABLE) throw Erro
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 const line = (await readFile(new URL('../.env.smoke', import.meta.url), 'utf8')).trim();
 const magic = new URL(line.slice('STUDIO_URL='.length));
-const id = magic.hash.match(/replay-[a-f0-9]{16}/)?.[0];
+const id = magic.hash.match(/(?:replay|auto)-[a-f0-9]{16}/)?.[0];
 const api = 'https://us-replayed-api.aldoramadhan16.workers.dev';
 const site = (process.env.STUDIO_ORIGIN || 'http://localhost:3137').replace(/\/$/, '');
 const publicSite = (process.env.PUBLIC_SITE_ORIGIN || 'https://us.for-you-always.my.id').replace(/\/$/, '');

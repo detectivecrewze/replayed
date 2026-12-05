@@ -18,10 +18,10 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/__admin')) {
       const subpath = url.pathname.slice('/__admin'.length);
-      if (!(subpath === '/gifts' || /^\/gifts\/replay-[a-f0-9]{16}\/(?:studio-link|customer-link)$/.test(subpath))) return send(res, 404, '{"error":"Not found"}');
-      if (!['GET', 'POST'].includes(req.method)) return send(res, 405, '{"error":"Method tidak diizinkan."}');
+      if (!(subpath === '/gifts' || /^\/gifts\/(?:replay|auto)-[a-f0-9]{16}(?:\/(?:studio-link|customer-link))?$/.test(subpath))) return send(res, 404, '{"error":"Not found"}');
+      if (!['GET', 'POST', 'DELETE'].includes(req.method)) return send(res, 405, '{"error":"Method tidak diizinkan."}');
       let body;
-      if (req.method === 'POST') {
+      if (req.method === 'POST' || req.method === 'DELETE') {
         if (!['http://127.0.0.1:3140', 'http://localhost:3140'].includes(req.headers.origin) || req.headers['x-admin-intent'] !== 'yes' || !req.headers['content-type']?.startsWith('application/json')) return send(res, 403, '{"error":"Permintaan lokal tidak valid."}');
         const chunks = []; let length = 0;
         for await (const chunk of req) { length += chunk.length; if (length > 16_000) return send(res, 413, '{"error":"Data terlalu besar."}'); chunks.push(chunk); }

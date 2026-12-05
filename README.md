@@ -4,7 +4,7 @@ This repo includes Stage 1 Gift Pages, the six-step Stage 2 customer Studio, and
 
 See [Stage 2 Studio Editor](./STAGE-2-STUDIO-PREP.md) for the current form, access, and publish flow.
 
-For local admin work against the real Worker and KV, run `npm run dev:admin` and open `http://127.0.0.1:3140/admin`. The admin token stays in the ignored `.env.admin` file on the local server. See [Admin dashboard](./ADMIN-DASHBOARD.md). The public gift URL is `https://us.for-you-always.my.id/replay-…` without `.html`; Studio and Admin have `/studio` and `/admin` routes.
+For local admin work against the real Worker and KV, run `npm run dev:admin` and open `http://127.0.0.1:3140/admin`. The admin token stays in the ignored `.env.admin` file on the local server. See [Admin dashboard](./ADMIN-DASHBOARD.md). New public gift URLs use `https://us.for-you-always.my.id/auto-…` without `.html`; existing `/replay-…` links remain supported. Studio and Admin have `/studio` and `/admin` routes.
 
 ```powershell
 cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed

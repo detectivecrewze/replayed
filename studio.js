@@ -602,14 +602,14 @@ new ResizeObserver(sizePreviewPhone).observe(previewPhone);
 sizePreviewPhone();
 async function initialize() {
   const fragment = new URLSearchParams(location.hash.slice(1)).get('edit');
-  if (/^replay-[a-f0-9]{16}\.[a-f0-9]{64}$/.test(fragment || '')) {
+  if (/^(?:replay|auto)-[a-f0-9]{16}\.[a-f0-9]{64}$/.test(fragment || '')) {
     const [id, token] = fragment.split('.');
     studioAccess = { id, token };
     sessionStorage.setItem('us-replayed-access', JSON.stringify(studioAccess));
   } else {
     try { studioAccess = JSON.parse(sessionStorage.getItem('us-replayed-access') || 'null'); } catch { studioAccess = null; }
   }
-  if (studioAccess && !/^replay-[a-f0-9]{16}\.[a-f0-9]{64}$/.test(`${studioAccess.id}.${studioAccess.token}`)) studioAccess = null;
+  if (studioAccess && !/^(?:replay|auto)-[a-f0-9]{16}\.[a-f0-9]{64}$/.test(`${studioAccess.id}.${studioAccess.token}`)) studioAccess = null;
   try {
     database = await openDatabase();
     const saved = await dbGet('drafts', DRAFT_KEY);
