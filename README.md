@@ -1,6 +1,6 @@
 # Us, Replayed — Gift Pages visual draft
 
-This is the local Stage 1 Gift Pages preview. Studio Editor, Admin, Worker, KV, checkout, and live storefront are not connected.
+This repo includes the Stage 1 Gift Pages and a local Stage 2 customer Studio prototype. The Studio has five steps, per-scene toggles, local draft storage, photo/audio/video preview uploads, a live Gift Pages preview, and full-flow preview. It does not yet create a public gift link. Admin, Worker, KV, checkout, and live storefront are not connected.
 
 The next build phase is the customer Studio Editor, followed by the Admin Editor. See [Stage 2 Studio Preparation](./STAGE-2-STUDIO-PREP.md) for the five-step form, scene mapping, and implementation order.
 
@@ -8,6 +8,8 @@ The next build phase is the customer Studio Editor, followed by the Admin Editor
 cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed
 npm run dev
 ```
+
+Open `http://localhost:3136/studio.html` to try the Studio. Its initial content is sample data; replace the names, text, and media with your own. Drafts and uploaded media stay in this browser through IndexedDB. The Gift Pages demo remains at `http://localhost:3136/`.
 
 Open `http://localhost:3136/` (or port `3137` if started with `$env:PORT='3137'`). Press **Start Replay** on the personal cover to enter the 17-section demo directly. The demo has `access.enabled = false` for easy MVP recording. A future gift can enable its optional password and hint in the config. `?mode=crush` starts in Crush mode; the mode switch is hidden from the gift UI. Music starts after Start Replay and can be paused or resumed from the header or soundtrack scene. Previous and next change songs in `musicTracks`. Desktop keeps the portrait story centered, without extra side navigation.
 

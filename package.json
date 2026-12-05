@@ -1,4 +1,4 @@
 {
   "name": "us-replayed", "private": true, "type": "module",
-  "scripts": { "dev": "node dev/server.mjs", "check": "node --check app.js && node --check model.js && node --test tests/*.test.mjs", "build": "node build.mjs" }
+  "scripts": { "dev": "node dev/server.mjs", "check": "node --check app.js && node --check model.js && node --check studio.js && node --test tests/*.test.mjs", "build": "node build.mjs" }
 }

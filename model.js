@@ -110,7 +110,10 @@ export function activeScenes(config) {
     && (scene.id !== 'soundtrack' || getMusicTracks(config).length));
 }
 export function relationshipDays(config) {
-  return Math.max(0, Math.floor((Date.parse(`${config.asOf}T00:00:00Z`) - Date.parse(`${config.startDate}T00:00:00Z`)) / 86400000));
+  const end = Date.parse(`${config.asOf}T00:00:00Z`);
+  const start = Date.parse(`${config.startDate}T00:00:00Z`);
+  if (!Number.isFinite(end) || !Number.isFinite(start)) return 0;
+  return Math.max(0, Math.floor((end - start) / 86400000));
 }
 export function relationshipMinutes(config) {
   return relationshipDays(config) * 24 * 60;

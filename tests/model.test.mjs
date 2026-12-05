@@ -63,3 +63,8 @@ test('moments sort without mutating the draft and text escapes', () => {
   assert.equal(c.moments[0].date, '2026-10-08');
   assert.equal(escapeHtml('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
 });
+test('unfinished Studio dates do not create NaN statistics', () => {
+  const config = { ...fixtures.couple, startDate: '' };
+  assert.equal(relationshipDays(config), 0);
+  assert.equal(relationshipMinutes(config), 0);
+});

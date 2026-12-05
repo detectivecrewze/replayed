@@ -697,6 +697,47 @@ function build() {
   document.body.classList.add('opening-active');
   updateChrome(); paintNear();
 }
+function refreshOpening() {
+  $('#opening-cover').src = config.cover || '';
+  $('#opening-title').textContent = copyText(config, 'opening', 'title');
+  $('#opening-byline').textContent = copyText(config, 'opening', 'byline');
+  $('#opening-sticker').textContent = copyText(config, 'opening', 'sticker');
+  $('#opening-hint').textContent = copyText(config, 'opening', 'hint');
+  $('.opening-year').textContent = config.year;
+  $('#gift-hint').textContent = config.access?.hint || '';
+}
+function loadPreview(next) {
+  const wasViewing = $('#opening').hidden;
+  const selectedScene = scenes[current]?.id;
+  const previousIds = scenes.map(scene => scene.id).join(',');
+  const previousTrackUrl = currentTrack()?.url;
+  const previousVideoUrl = config.videos?.[selection.get('video') || 0]?.src;
+  const wasPlaying = !audio.paused;
+  config = structuredClone(next);
+  const nextIds = activeScenes(config).map(scene => scene.id).join(',');
+  if (previousIds !== nextIds) {
+    build();
+    if (wasViewing || new URLSearchParams(location.search).has('studio-preview')) {
+      $('#opening').hidden = true;
+      document.body.classList.remove('opening-active');
+      const index = Math.max(0, scenes.findIndex(scene => scene.id === selectedScene));
+      story.scrollTop = index * story.clientHeight;
+      setCurrent(index);
+      if (wasPlaying && getMusicTracks(config).length) setMusicPlaying(true);
+    }
+    return;
+  }
+  scenes = activeScenes(config);
+  const paths = new Set([config.cover, config.favoritePlace?.image, config.favoritePhoto?.image, ...(config.photos || []), ...(config.topPlaces || []).map(place => place.image), ...(config.moments || []).map(moment => moment.image), ...getMusicTracks(config).map(track => track.cover)]);
+  paths.forEach(loadImage);
+  if (previousTrackUrl !== currentTrack()?.url) {
+    audio.pause(); audio.src = currentTrack()?.url || '';
+    if (wasPlaying && audio.src) setMusicPlaying(true);
+  }
+  $('#sound').disabled = !getMusicTracks(config).length;
+  refreshOpening(); updateMusicControls(); paintNear();
+  if (scenes[current]?.id === 'video' && wasViewing && previousVideoUrl !== config.videos?.[selection.get('video') || 0]?.src) playVideo();
+}
 function updateChrome() {
   $('#current-number').textContent = String(current + 1).padStart(2, '0');
   $('#progress-fill').style.width = `${((current + 1) / scenes.length) * 100}%`;
@@ -808,7 +849,23 @@ window.UsReplayed = {
   getConfig: () => structuredClone(config),
   getState: () => ({ opening: !$('#opening').hidden, passwordGate: !$('#password-gate').hidden, current: scenes[current]?.id, index: current, activeScenes: scenes.map(scene => scene.id), mediaSelection: Object.fromEntries(selection), trackIndex, trackTitle: currentTrack()?.title, musicPlaying: !audio.paused, videoPlaying: !!videoElement() && !videoElement().paused }),
   load: next => { config = structuredClone(next); build(); },
+  updatePreview: loadPreview,
   shareCurrent: exportCurrent,
 };
 build(); raf = requestAnimationFrame(tick);
 document.fonts?.ready.then(paintNear);
+if (window.parent !== window && (new URLSearchParams(location.search).has('studio-preview') || new URLSearchParams(location.search).has('studio-full'))) {
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.source !== window.parent || !['us-replayed:preview', 'us-replayed:preview-full'].includes(event.data?.type)) return;
+    if (event.data.type === 'us-replayed:preview-full') {
+      config = structuredClone(event.data.config); build(); return;
+    }
+    loadPreview(event.data.config);
+    if (new URLSearchParams(location.search).has('studio-preview') && !$('#opening').hidden) {
+      $('#opening').hidden = true;
+      document.body.classList.remove('opening-active');
+      paintNear();
+    }
+  });
+  window.parent.postMessage({ type: 'us-replayed:ready' }, location.origin);
+}
