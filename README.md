@@ -2,6 +2,8 @@
 
 This is the local Stage 1 Gift Pages preview. Studio Editor, Admin, Worker, KV, checkout, and live storefront are not connected.
 
+The next build phase is the customer Studio Editor, followed by the Admin Editor. See [Stage 2 Studio Preparation](./STAGE-2-STUDIO-PREP.md) for the five-step form, scene mapping, and implementation order.
+
 ```powershell
 cd C:\Users\aldor\.codex\worktrees\f01f\snoopy-gift-standalone\us-replayed
 npm run dev

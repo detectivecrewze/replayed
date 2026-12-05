@@ -49,7 +49,7 @@
 - Semua content scene aktif secara default. Studio harus menyisakan minimal satu content scene aktif sebelum publish agar gift tidak menjadi player kosong.
 - Menonaktifkan scene hanya menyembunyikannya dari gift dan tidak menghapus isi form, sehingga customer dapat mengaktifkannya kembali tanpa mengisi ulang.
 - Runtime menghitung ulang urutan, progress, dan navigasi dari section yang aktif. Section yang dimatikan tidak boleh meninggalkan gap atau layar blank.
-- Auto timeline memakai tanggal dari tiga sampai lima Top Moments dan tidak meminta customer mengisi Januari–Desember secara terpisah.
+- Auto timeline memakai tanggal dari maksimal tiga Top Moments dan tidak meminta customer mengisi Januari–Desember secara terpisah.
 - Setiap section memiliki tombol share yang mengekspor PNG 1080 × 1920 dari renderer dan frame visual yang sama dengan yang dilihat penerima. Pada perangkat yang mendukung, file dibuka di Share Sheet sehingga penerima bisa memilih Instagram Story; fallback mengunduh PNG.
 - Musik latar, animasi kinetik, album cover, kontrol di scene soundtrack, dan tombol replay.
 - Scene kosong disembunyikan atau diganti dengan konten otomatis; gift tidak boleh menampilkan placeholder kosong.
@@ -83,10 +83,10 @@
 
 ### Self edit Studio
 
-- Lima tahap: About Us, Our Moments (termasuk foto galeri, Favorite Place, Top Places opsional, dan Favorite Photo), Us by Numbers, Our Personality, dan Final Message.
+- Lima tahap: About Us, Moments & Places, Story Details, Music & Video, lalu Preview & Publish. Langkah terakhir memainkan seluruh gift dari awal sampai akhir memakai renderer Gift Pages yang sama.
 - Setiap content scene memiliki toggle tampil/sembunyi di langkah Studio yang relevan. Saat dimatikan, field scene diringkas tetapi data yang sudah diisi tetap disimpan.
 - Validasi field bersifat conditional: field sebuah scene tidak wajib ketika scene tersebut dimatikan. Nama, cover, mode hubungan, dan minimal satu content scene tetap diperlukan untuk publish.
-- Field wajib dibatasi pada dua nama, tanggal hubungan/kenal, foto cover, tiga momen, satu kalimat favorit, dan pesan akhir.
+- Field global wajib dibatasi pada dua nama, mode Couple/Crush, tanggal hubungan/kenal, dan foto cover. Field momen, tempat, musik, video, kalimat, serta pesan hanya wajib ketika scene terkait diaktifkan.
 - Setiap Top Moment menyimpan tanggal atau bulan agar Studio dapat menyusun auto timeline secara kronologis.
 - Statistik tanggal dihitung otomatis.
 - Jawaban berulang memakai pilihan chip, preset, dan contoh, bukan textarea panjang.
@@ -186,7 +186,7 @@ Pengerjaan admin tidak boleh mengalihkan fokus dari penyempurnaan gift pages dan
 ## Success criteria
 
 - Customer baru dapat menyelesaikan Studio di ponsel tanpa bantuan admin.
-- Studio dapat menghasilkan sampai sembilan scene inti, dan gift tetap utuh ketika customer hanya mengaktifkan scene yang mereka sukai.
+- Studio dapat menghasilkan 17 scene Gift Pages saat semuanya aktif, dan gift tetap utuh ketika customer hanya mengaktifkan scene yang mereka sukai.
 - Toggle scene langsung tercermin di preview, tidak menghapus data, dan tidak menghasilkan gap pada progress Gift Pages.
 - Draft tetap tersimpan ketika tab ditutup atau koneksi terputus.
 - Gift tetap ringan dan lancar pada viewport 320, 390, dan 428 px.

@@ -41,7 +41,7 @@ Tujuan tahap ini adalah menghasilkan pengalaman penerima yang lengkap, indah, da
 **Yang dibuat**
 
 - Dua fixture realistis: satu Couple dengan modifier LDR dan satu Crush.
-- Bentuk data awal untuk identitas, cover, tanggal hubungan, tone, tiga sampai lima Top Moments, statistik, favorite phrase, final message, musik, dan media.
+- Bentuk data awal untuk identitas, cover, tanggal hubungan, tone, hingga tiga Top Moments, statistik, favorite phrase, final message, musik, dan media.
 - Konfigurasi `enabled` per content scene dengan semua scene aktif secara default.
 - Aturan fallback untuk field opsional, media gagal, dan teks yang terlalu panjang.
 - Seeded demo data agar animasi, urutan scene, dan screenshot selalu dapat dibandingkan secara konsisten.
@@ -116,7 +116,7 @@ Tujuan tahap ini adalah menghasilkan pengalaman penerima yang lengkap, indah, da
 
 - Semua scene memakai data contract yang sama untuk Couple dan Crush.
 - Semua content scene dapat dinonaktifkan secara independen, termasuk final message dan auto timeline.
-- Timeline mengurutkan tiga sampai lima Top Moments dari tanggal atau bulan yang diberikan.
+- Timeline mengurutkan hingga tiga Top Moments dari tanggal atau bulan yang diberikan.
 - Scene kosong disembunyikan atau mendapat copy otomatis yang sesuai mode.
 - Final message kembali ke summary player dengan Replay dan Share Card.
 
@@ -154,6 +154,8 @@ Owner menyetujui visual, pacing, animasi, musik, copy Couple, copy Crush, dan pe
 ## Stage 2 — Studio Editor
 
 Tujuan tahap ini adalah membuat customer baru dapat mengubah fixture menjadi gift personal dalam 5–8 menit melalui ponsel. Backend yang dibangun pada tahap ini hanya mendukung Studio dan Gift Pages; Admin belum dibuat.
+
+Urutan pelaksanaan tahap ini dimulai dari visual dan kemudahan Studio memakai data lokal, lalu preview lengkap dengan renderer Gift Pages yang sama. Setelah alurnya disetujui, kontrak data dibekukan dan Worker, KV, R2, autosave, serta publish dihubungkan. Rincian field dan pemetaan 17 scene ada di [Stage 2 Studio Preparation](./STAGE-2-STUDIO-PREP.md).
 
 ### 2.1 Freeze version 1 gift schema
 
@@ -211,10 +213,10 @@ Tujuan tahap ini adalah membuat customer baru dapat mengubah fixture menjadi gif
 **Urutan langkah**
 
 1. About Us.
-2. Our Moments.
-3. Us by Numbers.
-4. Our Personality.
-5. Final Message.
+2. Moments & Places.
+3. Story Details.
+4. Music & Video.
+5. Preview & Publish.
 
 **Yang dibuat**
 
@@ -254,7 +256,7 @@ Tujuan tahap ini adalah membuat customer baru dapat mengubah fixture menjadi gif
 
 - Customer pertama kali membuat mode Couple dengan foto saja.
 - Customer pertama kali membuat mode Crush dengan satu custom music dan satu video.
-- Couple LDR memakai lima Top Moments dan tiga video.
+- Couple LDR memakai tiga Top Moments dan tiga video.
 - Upload salah format, koneksi terputus, refresh tab, token salah, dan publish ulang.
 
 **Approval gate**
