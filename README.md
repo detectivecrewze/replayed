@@ -22,3 +22,7 @@ The eight gallery photos are temporary visuals copied from the existing The Plan
 `window.UsReplayed.load(config)` accepts a local config for the future Studio preview. `enabledScenes` can hide any section without deleting its data; `sectionCopy` holds editable scene copy, `musicTracks` supports multiple songs, and `access` controls the optional password/hint. This Stage 1 password gate is client-side presentation, not secure server authorization. The current schema and content are still under visual review.
 
 Run `npm run check` for syntax and model checks, and `npm run build` for a static `dist/` output. The optional `tests/browser-review.mjs` checks desktop and 320/390/428 px with Playwright when `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` are set.
+
+## Vercel preview
+
+`vercel.json` selects the **Other** framework, runs `npm run build`, and serves the `dist/` folder as static files. The local Node preview server lives under `dev/` and is not part of the deployed website. The Vercel project root should be this repository root. No runtime environment variables are needed for this Stage 1 Gift Pages preview.
