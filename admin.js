@@ -2,7 +2,8 @@ const $ = selector => document.querySelector(selector);
 const local = ['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '3140';
 const api = (window.US_REPLAYED_API_ORIGIN || 'https://api-us.for-you-always.my.id').replace(/\/$/, '');
 const endpoint = local ? '/__admin' : `${api}/admin`;
-let token = local ? '' : sessionStorage.getItem('us-replayed-admin-token') || '';
+if (!local) sessionStorage.removeItem('us-replayed-admin-token');
+let token = local ? '' : sessionStorage.getItem('us-replayed-admin-session-v1') || '';
 let gifts = [], cursor = null;
 const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 function feedback(message, error = false) { $('#feedback').textContent = message; $('#feedback').classList.toggle('error', error); }
@@ -32,15 +33,21 @@ async function load(reset = true) {
     render();
     feedback(`${gifts.length} gift terbaca dari KV asli.`);
   } catch (error) {
-    if (!local && /Unauthorized/i.test(error.message)) { sessionStorage.removeItem('us-replayed-admin-token'); token = ''; showLogin(); }
+    if (!local && /Unauthorized/i.test(error.message)) { sessionStorage.removeItem('us-replayed-admin-session-v1'); token = ''; showLogin(); }
     feedback(error.message, true);
   }
 }
 $('#login-form').addEventListener('submit', async event => {
   event.preventDefault();
-  token = $('#admin-token').value.trim();
-  try { await request('/gifts'); sessionStorage.setItem('us-replayed-admin-token', token); $('#admin-token').value = ''; showDashboard(); await load(); }
-  catch (error) { token = ''; feedback(error.message, true); }
+  try {
+    const response = await fetch(`${api}/admin/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#admin-password').value }) });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Dashboard belum dapat dibuka.');
+    token = data.sessionToken;
+    sessionStorage.setItem('us-replayed-admin-session-v1', token);
+    $('#admin-password').value = '';
+    showDashboard(); await load();
+  } catch (error) { token = ''; feedback(error.message, true); }
 });
 $('#create-form').addEventListener('submit', async event => {
   event.preventDefault();

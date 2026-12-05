@@ -6,6 +6,13 @@ const mediaPattern = /^\/media\/(replay-[a-f0-9]{16})\/([a-f0-9]{32}\.(?:jpe?g|p
 const hex = bytes => [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
 const random = count => hex(crypto.getRandomValues(new Uint8Array(count)));
 async function digest(value) { return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))); }
+async function sessionKey(env) { return crypto.subtle.importKey('raw', new TextEncoder().encode(env.ADMIN_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); }
+async function newAdminSession(env) {
+  const expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+  const message = `adm1.${expiresAt}.${random(8)}`;
+  const signature = hex(new Uint8Array(await crypto.subtle.sign('HMAC', await sessionKey(env), new TextEncoder().encode(message))));
+  return { sessionToken: `${message}.${signature}`, expiresAt };
+}
 function cors(request, env) {
   const origin = request.headers.get('origin');
   const allowed = (env.STUDIO_ORIGINS || 'https://us.for-you-always.my.id,http://localhost:3137,http://localhost:3136').split(',').map(value => value.trim());
@@ -28,7 +35,17 @@ async function editAllowed(request, env, id) {
   return customer === hash || admin === hash;
 }
 const siteOrigin = env => env.SITE_ORIGIN || 'https://us.for-you-always.my.id';
-const adminAllowed = (request, env) => Boolean(env.ADMIN_TOKEN) && request.headers.get('authorization') === `Bearer ${env.ADMIN_TOKEN}`;
+async function adminAllowed(request, env) {
+  if (!env.ADMIN_TOKEN) return false;
+  const bearer = request.headers.get('authorization')?.replace(/^Bearer /i, '') || '';
+  if (bearer === env.ADMIN_TOKEN) return true;
+  const match = bearer.match(/^(adm1\.\d{13}\.[a-f0-9]{16})\.([a-f0-9]{64})$/);
+  if (!match) return false;
+  const expiresAt = Number(match[1].split('.')[1]);
+  if (expiresAt <= Date.now() || expiresAt > Date.now() + 8 * 60 * 60 * 1000) return false;
+  const signature = Uint8Array.from(match[2].match(/../g), value => parseInt(value, 16));
+  return crypto.subtle.verify('HMAC', await sessionKey(env), signature, new TextEncoder().encode(match[1]));
+}
 async function giftMeta(env, id) {
   const saved = await env.GIFTS.get(`meta:${id}`, 'json');
   if (saved) return { ...saved, id, giftUrl: saved.status === 'published' ? `${siteOrigin(env)}/${id}` : null };
@@ -46,8 +63,13 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     try {
       if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
+      if (path === '/admin/login' && request.method === 'POST') {
+        const { password } = await request.json();
+        if (!env.ADMIN_DASHBOARD_PASSWORD || !env.ADMIN_TOKEN || password !== env.ADMIN_DASHBOARD_PASSWORD) return json({ error: 'Password salah.' }, 401, headers);
+        return json(await newAdminSession(env), 200, headers);
+      }
       if (path === '/admin/gifts' || /^\/admin\/gifts\/replay-[a-f0-9]{16}\/studio-link$/.test(path)) {
-        if (!adminAllowed(request, env)) return json({ error: 'Unauthorized' }, 401, headers);
+        if (!(await adminAllowed(request, env))) return json({ error: 'Unauthorized' }, 401, headers);
         if (path === '/admin/gifts' && request.method === 'GET') {
           const listed = await env.GIFTS.list({ prefix: 'draft:', limit: 50, ...(url.searchParams.get('cursor') ? { cursor: url.searchParams.get('cursor') } : {}) });
           const gifts = await Promise.all(listed.keys.map(key => giftMeta(env, key.name.slice(6))));

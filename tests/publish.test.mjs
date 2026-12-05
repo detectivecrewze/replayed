@@ -6,11 +6,17 @@ import { GET as share } from '../api/share.js';
 test('magic link protects draft, upload, publish, and WhatsApp metadata', async () => {
   const values = new Map(), files = new Map();
   const env = {
-    ADMIN_TOKEN: 'admin-test-secret', SITE_ORIGIN: 'https://us.for-you-always.my.id',
+    ADMIN_TOKEN: 'admin-test-secret', ADMIN_DASHBOARD_PASSWORD: 'test-password', SITE_ORIGIN: 'https://us.for-you-always.my.id',
     GIFTS: { async put(key, value) { values.set(key, value); }, async get(key, type) { const value = values.get(key); return type === 'json' && value ? JSON.parse(value) : value; }, async list({ prefix }) { return { keys: [...values.keys()].filter(name => name.startsWith(prefix)).map(name => ({ name })), list_complete: true }; } },
     MEDIA: { async put(key, value, options) { files.set(key, { value, options }); }, async get(key) { const file = files.get(key); return file && { body: file.value, writeHttpMetadata(headers) { headers.set('content-type', file.options.httpMetadata.contentType); } }; } },
   };
   const call = (path, init = {}) => worker.fetch(new Request(`https://api-us.for-you-always.my.id${path}`, init), env);
+  assert.equal((await call('/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"password":"wrong"}' })).status, 401);
+  const login = await (await call('/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"password":"test-password"}' })).json();
+  assert.match(login.sessionToken, /^adm1\./);
+  assert.equal((await call('/admin/gifts', { headers: { authorization: `Bearer ${login.sessionToken}` } })).status, 200);
+  const altered = `${login.sessionToken.slice(0, -1)}${login.sessionToken.endsWith('0') ? '1' : '0'}`;
+  assert.equal((await call('/admin/gifts', { headers: { authorization: `Bearer ${altered}` } })).status, 401);
   assert.equal((await call('/admin/gifts', { method: 'POST', body: '{}', headers: { authorization: 'Bearer wrong' } })).status, 401);
   const created = await call('/admin/gifts', { method: 'POST', headers: { authorization: 'Bearer admin-test-secret', 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'couple' }) });
   assert.equal(created.status, 201);

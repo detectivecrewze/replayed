@@ -15,6 +15,6 @@ Di dashboard, pilih Couple atau Crush, isi nama bila tersedia, lalu **Buat gift 
 
 ## Situs online
 
-`https://us.for-you-always.my.id/admin` memerlukan `ADMIN_TOKEN` yang dimasukkan ke form. Token disimpan hanya di session storage tab tersebut, bukan di build Vercel. Jika tidak ingin menyalin token ke browser, gunakan dashboard lokal di atas. Link Studio customer `/studio#edit=...` berisi akses edit; bagikan hanya kepada pemilik gift.
+`https://us.for-you-always.my.id/admin` meminta password dashboard yang dipasang sebagai secret `ADMIN_DASHBOARD_PASSWORD` di Worker. Worker menukarnya menjadi sesi bertanda tangan yang berlaku delapan jam; sesi disimpan hanya di session storage tab tersebut. `ADMIN_TOKEN` yang panjang tetap di Worker dan proxy lokal, bukan di build Vercel. Link Studio customer `/studio#edit=...` berisi akses edit; bagikan hanya kepada pemilik gift.
 
 Dashboard ini mengelola pembuatan, daftar, dan akses edit. Integrasi checkout, pesanan, serta layanan terima jadi otomatis belum dibuat. Pembuatan gift melalui dashboard sekarang adalah tindakan admin manual.
