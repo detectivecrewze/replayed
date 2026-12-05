@@ -1,6 +1,6 @@
 # Us, Replayed — Gift Pages visual draft
 
-This repo includes the Stage 1 Gift Pages and a local Stage 2 customer Studio prototype. The Studio has five steps, per-scene toggles, local draft storage, photo/audio/video preview uploads, a live Gift Pages preview, and full-flow preview. It does not yet create a public gift link. Admin, Worker, KV, checkout, and live storefront are not connected.
+This repo includes the Stage 1 Gift Pages and a local Stage 2 customer Studio prototype. The Studio has five steps, per-scene toggles, local draft storage, photo/audio/video preview uploads, a contextual live Gift Pages preview on desktop, per-section preview pop-ups on mobile, and full-flow preview. Inactive sections can be viewed as clearly labelled examples. It does not yet create a public gift link. Admin, Worker, KV, checkout, and live storefront are not connected.
 
 The next build phase is the customer Studio Editor, followed by the Admin Editor. See [Stage 2 Studio Preparation](./STAGE-2-STUDIO-PREP.md) for the five-step form, scene mapping, and implementation order.
 

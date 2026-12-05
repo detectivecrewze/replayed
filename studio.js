@@ -8,9 +8,13 @@ const STEPS = [
   ['Music & Video', 'Beri ceritanya suara', 'Pilih lagu dan video. Semua boleh dilewati jika tidak ingin dipakai.'],
   ['Preview & Publish', 'Lihat cerita lengkapmu', 'Cek hasilnya dari awal sampai akhir sebelum dibagikan.'],
 ];
+const STEP_PREVIEW = ['opening', 'gallery', 'phrase', 'soundtrack', 'summary'];
+const STEP_CARD = ['Cerita tentang siapa?', 'gallery', 'phrase', 'soundtrack', 'summary'];
 const DRAFT_KEY = 'customer-preview-v1';
 const base = structuredClone(fixtures[new URLSearchParams(location.search).get('mode') === 'crush' ? 'crush' : 'couple']);
 let draft = structuredClone(base), step = 0, database, saveTimer, previewTimer, previewReady = false;
+let selectedScene = 'opening';
+let selectedCardKey = STEP_CARD[0];
 const mediaUrls = new Map();
 const localMedia = new Map();
 const reference = id => `local-media:${id}`;
@@ -79,10 +83,44 @@ function materialize(value) {
   return value;
 }
 function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(sendPreview, 150); }
-function sendPreview() {
+const sceneName = id => id === 'opening' ? 'Opening · Foto sampul' : SCENES.find(scene => scene.id === id)?.label || 'Gift';
+function sceneStatus(id) {
+  if (id === 'opening') return 'AKTIF DI GIFT';
+  if (draft.enabledScenes[id] === false) return 'DIMATIKAN · CONTOH';
+  if (!activeScenes(draft).some(scene => scene.id === id)) return 'BELUM DIISI · CONTOH';
+  return 'AKTIF DI GIFT';
+}
+function previewConfig(id) {
   const config = materialize(draft);
-  if (previewReady) $('#live-preview').contentWindow?.postMessage({ type: 'us-replayed:preview', config }, location.origin);
+  if (id !== 'opening') config.enabledScenes[id] = true;
+  if (id === 'topPlaces' && !config.topPlaces.length) config.topPlaces = structuredClone(base.topPlaces);
+  if (id === 'video' && !config.videos.length) config.videos = structuredClone(base.videos);
+  if (id === 'soundtrack' && !config.musicTracks.length) config.musicTracks = structuredClone(base.musicTracks);
+  return config;
+}
+function updatePreviewContext() {
+  $('#preview-current').textContent = sceneName(selectedScene);
+  const status = sceneStatus(selectedScene);
+  $('#preview-state').textContent = status;
+  $('#preview-state').classList.toggle('preview-state-off', status !== 'AKTIF DI GIFT');
+  $('#mobile-preview').setAttribute('aria-label', `Lihat ${sceneName(selectedScene)}`);
+  document.querySelectorAll('[data-card-key]').forEach(card => card.classList.toggle('is-editing', card.dataset.cardKey === selectedCardKey));
+}
+function sendPreview() {
+  if (previewReady) {
+    const frame = $('#live-preview').contentWindow;
+    frame?.postMessage({ type: 'us-replayed:preview', config: previewConfig(selectedScene) }, location.origin);
+    frame?.postMessage({ type: 'us-replayed:focus', scene: selectedScene }, location.origin);
+  }
   $('#scene-total').textContent = `${activeScenes(draft).length} SCENES`;
+  updatePreviewContext();
+}
+function selectScene(id, openOnMobile = false, cardKey = id) {
+  selectedScene = id;
+  selectedCardKey = cardKey;
+  updatePreviewContext();
+  sendPreview();
+  if (openOnMobile && matchMedia('(max-width: 820px)').matches) openScenePreview(id);
 }
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.data?.type !== 'us-replayed:ready') return;
@@ -100,15 +138,16 @@ function field(label, path, options = {}) {
 function switcher(id) {
   return `<label class="switch"><input type="checkbox" data-scene-toggle="${id}" ${draft.enabledScenes[id] !== false ? 'checked' : ''} aria-label="Tampilkan ${safe(SCENES.find(scene => scene.id === id)?.label)}"><span class="switch-track"></span></label>`;
 }
-function card(id, title, description, content, featured = false, collapsed = false) {
+function card(id, title, description, content, featured = false, collapsed = false, previewId = id || 'opening') {
   const on = !id || draft.enabledScenes[id] !== false;
-  const header = `<div class="card-head"><div><span class="card-number">${id ? `SCENE · ${String(SCENES.findIndex(scene => scene.id === id) + 1).padStart(2, '0')}` : 'YOUR STORY'}</span><h3>${title}${collapsed ? '<span class="expand-arrow" aria-hidden="true">⌄</span>' : ''}</h3><p>${description}</p></div>${id ? switcher(id) : ''}</div>`;
+  const sample = sceneStatus(previewId) !== 'AKTIF DI GIFT';
+  const header = `<div class="card-head"><div><span class="card-number">${id ? `SCENE · ${String(SCENES.findIndex(scene => scene.id === id) + 1).padStart(2, '0')}${on ? '' : ' · DIMATIKAN'}` : 'YOUR STORY'}</span><h3>${title}${collapsed ? '<span class="expand-arrow" aria-hidden="true">⌄</span>' : ''}</h3><p>${description}</p></div><div class="card-actions"><button class="card-preview-button" type="button" data-preview-scene="${previewId}">${sample ? 'Lihat contoh' : 'Lihat hasil'} <span>↗</span></button>${id ? switcher(id) : ''}</div></div>`;
   const body = `<div class="card-content ${on ? '' : 'is-off'}">${content}</div>${on ? '' : '<p class="off-note">Section ini disembunyikan. Isinya tetap tersimpan jika kamu nyalakan lagi.</p>'}`;
-  return collapsed ? `<details class="form-card ${featured ? 'featured' : ''}" data-scene-card="${id || ''}"><summary>${header}</summary>${body}</details>` : `<section class="form-card ${featured ? 'featured' : ''}" data-scene-card="${id || ''}">${header}${body}</section>`;
+  return collapsed ? `<details class="form-card ${featured ? 'featured' : ''}" data-scene-card="${id || ''}" data-preview-id="${previewId}" data-card-key="${id || title}"><summary>${header}</summary>${body}</details>` : `<section class="form-card ${featured ? 'featured' : ''}" data-scene-card="${id || ''}" data-preview-id="${previewId}" data-card-key="${id || title}">${header}${body}</section>`;
 }
 function sceneRow(id) {
   const scene = SCENES.find(item => item.id === id);
-  return `<div class="scene-row ${draft.enabledScenes[id] === false ? 'off' : ''}"><div><strong>${safe(scene.label)}</strong><small>${id === 'summary' || id === 'year' ? 'Dibuat otomatis dari tanggal dan isianmu' : 'Ikut cerita saat dinyalakan'}</small></div>${switcher(id)}</div>`;
+  return `<div class="scene-row ${draft.enabledScenes[id] === false ? 'off' : ''}" data-preview-id="${id}" data-card-key="${id}"><div><strong>${safe(scene.label)}</strong><small>${draft.enabledScenes[id] === false ? 'Disembunyikan dari gift' : id === 'summary' || id === 'year' ? 'Dibuat otomatis dari tanggal dan isianmu' : 'Ikut cerita saat dinyalakan'}</small></div><div class="scene-row-actions"><button class="scene-preview-button" type="button" data-preview-scene="${id}" aria-label="Lihat contoh ${safe(scene.label)}">↗</button>${switcher(id)}</div></div>`;
 }
 function head() {
   return `<div class="step-head"><span class="step-eyebrow">STEP ${String(step + 1).padStart(2, '0')} / 05</span><h2>${STEPS[step][1]}</h2><p>${STEPS[step][2]}</p></div>`;
@@ -148,7 +187,7 @@ function storyStep() {
   return head() + card('phrase', 'Kalimat yang paling sering terulang', 'Satu kalimat kecil yang cuma kalian mengerti.', `<div class="chip-list">${suggestions.map(text => `<button class="chip" type="button" data-suggest="phrase" data-value="${safe(text)}">${safe(text)}</button>`).join('')}</div><div class="mini-divider"></div>${field('Kalimat kalian', 'phrase', { placeholder: 'Tulis versi kalian sendiri', max: 80 })}`, true)
     + card('littleThings', 'The little things', 'Tiga kebiasaan kecil yang bikin dia terasa spesial.', `${[0, 1, 2].map(index => field(`Hal kecil ${index + 1}`, `littleThings.${index}`, { placeholder: 'Contoh: chat random di tengah hari', max: 100 })).join('')}`)
     + card('message', 'Pesan terakhir', 'Boleh singkat. Tulis seperti kamu sedang bicara langsung dengannya.', `<div class="chip-list"><button class="chip" type="button" data-message-template="soft">Contoh yang hangat</button><button class="chip" type="button" data-message-template="playful">Contoh yang santai</button></div><div class="mini-divider"></div>${field('Pesanmu', 'message', { type: 'textarea', rows: 7, max: 1000, placeholder: 'Tahun ini jadi lebih berarti karena…' })}<p class="helper-note">Contoh hanya untuk memulai. Kamu bisa mengubah semua kata sebelum gift dibagikan.</p>`)
-    + card(null, 'Vibe cerita kalian', 'Satu kata yang muncul di ringkasan akhir.', `${field('Vibe', 'topGenre', { placeholder: 'Soft love songs', max: 45 })}`);
+    + card(null, 'Vibe cerita kalian', 'Satu kata yang muncul di ringkasan akhir.', `${field('Vibe', 'topGenre', { placeholder: 'Soft love songs', max: 45 })}`, false, false, 'summary');
 }
 function mediaStep() {
   const tracks = (draft.musicTracks || []).map((track, index) => `<div class="repeat-item"><div class="repeat-title"><span>${index === 0 ? 'OUR SONG · ' : `TRACK ${index + 1} · `}${safe(track.title)}</span><button class="mini-button" type="button" data-remove-track="${index}">Hapus</button></div><p class="muted">${safe(track.artist)}${index === 0 ? ' · lagu pertama tampil di ringkasan' : ''}</p></div>`).join('');
@@ -170,8 +209,9 @@ function render() {
   $('#step-count').textContent = `${step + 1} dari ${STEPS.length}`;
   $('#steps .active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('#scene-total').textContent = `${activeScenes(draft).length} SCENES`;
+  updatePreviewContext();
 }
-function goStep(index) { step = Math.max(0, Math.min(STEPS.length - 1, index)); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function goStep(index) { step = Math.max(0, Math.min(STEPS.length - 1, index)); selectedScene = STEP_PREVIEW[step]; selectedCardKey = STEP_CARD[step]; render(); sendPreview(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function toggleScene(id, checked) {
   draft.enabledScenes[id] = checked;
   if (!activeScenes(draft).length) { draft.enabledScenes[id] = true; $('#save-status').textContent = 'Minimal satu scene harus tampil'; render(); return; }
@@ -246,9 +286,23 @@ async function handleUpload(input) {
     render();
   } catch (error) { $('#save-status').textContent = error.message || 'Media belum bisa ditambahkan.'; }
 }
+function openScenePreview(id) {
+  const modal = $('#preview-modal');
+  modal.hidden = false; document.body.style.overflow = 'hidden';
+  $('#modal-title').textContent = sceneName(id);
+  $('#modal-status').textContent = sceneStatus(id) === 'AKTIF DI GIFT' ? 'Ini yang akan terlihat di gift' : 'Contoh saja · bagian ini belum tampil di gift';
+  const iframe = $('#full-preview');
+  iframe.onload = () => {
+    iframe.contentWindow?.postMessage({ type: 'us-replayed:preview', config: previewConfig(id) }, location.origin);
+    iframe.contentWindow?.postMessage({ type: 'us-replayed:focus', scene: id }, location.origin);
+  };
+  iframe.src = `./index.html?studio-preview=1&t=${Date.now()}`;
+}
 function openFullPreview() {
   const modal = $('#preview-modal');
   modal.hidden = false; document.body.style.overflow = 'hidden';
+  $('#modal-title').textContent = 'Preview seluruh gift';
+  $('#modal-status').textContent = 'Dari opening sampai ending';
   const iframe = $('#full-preview');
   iframe.onload = () => { iframe.contentWindow?.postMessage({ type: 'us-replayed:preview-full', config: materialize(draft) }, location.origin); };
   iframe.src = `./index.html?studio-full=1&t=${Date.now()}`;
@@ -257,6 +311,11 @@ function closeFullPreview() { $('#preview-modal').hidden = true; document.body.s
 document.addEventListener('input', event => {
   const path = event.target.dataset.path;
   if (path && event.target.type !== 'date') set(path, event.target.value);
+});
+document.addEventListener('focusin', event => {
+  const card = event.target.closest('.scene-row,[data-preview-id]');
+  const id = card?.dataset.previewId;
+  if (id && (id !== selectedScene || card.dataset.cardKey !== selectedCardKey)) selectScene(id, false, card.dataset.cardKey);
 });
 document.addEventListener('change', event => {
   const target = event.target;
@@ -282,6 +341,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('click', event => {
   const button = event.target.closest('button'); if (!button) return;
+  if (button.dataset.previewScene) { event.preventDefault(); selectScene(button.dataset.previewScene, true, button.closest('[data-card-key]')?.dataset.cardKey); return; }
   if (button.dataset.step !== undefined) { goStep(Number(button.dataset.step)); return; }
   if (button.dataset.addPlace !== undefined) { draft.topPlaces.push({ name: '', image: draft.photos[0] || draft.cover }); queueSave(); queuePreview(); render(); return; }
   if (button.dataset.removePlace !== undefined) { draft.topPlaces.splice(Number(button.dataset.removePlace), 1); queueSave(); queuePreview(); render(); return; }
@@ -306,7 +366,7 @@ document.addEventListener('click', event => {
 $('#back-step').addEventListener('click', () => goStep(step - 1));
 $('#next-step').addEventListener('click', () => goStep(step + 1));
 $('#open-full-preview').addEventListener('click', openFullPreview);
-$('#mobile-preview').addEventListener('click', openFullPreview);
+$('#mobile-preview').addEventListener('click', () => openScenePreview(selectedScene));
 $('#close-preview').addEventListener('click', closeFullPreview);
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#preview-modal').hidden) closeFullPreview(); });
 async function initialize() {

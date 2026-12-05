@@ -24,14 +24,15 @@
         <p class="studio-footnote">Draft di halaman ini tersimpan hanya di browser ini. Link publik tersedia setelah layanan Studio terhubung.</p>
       </main>
       <aside class="preview-pane" aria-label="Live preview gift">
-        <div class="preview-top"><div><span class="preview-kicker">AS THEY WILL SEE IT</span><h2>Live preview<span>.</span></h2></div><button id="open-full-preview" class="preview-open" type="button">Lihat penuh ↗</button></div>
+        <div class="preview-top"><div><span class="preview-kicker">AS THEY WILL SEE IT</span><h2>Live preview<span>.</span></h2></div><button id="open-full-preview" class="preview-open" type="button">Dari awal ↗</button></div>
+        <div class="preview-context"><div><small>SEDANG DILIHAT</small><strong id="preview-current">Opening</strong></div><span id="preview-state" class="preview-state">AKTIF DI GIFT</span></div>
         <div class="preview-stage"><div class="preview-orbit orbit-one"></div><div class="preview-orbit orbit-two"></div><div class="phone"><div class="phone-camera"></div><iframe id="live-preview" title="Live preview Us, Replayed" src="./index.html?studio-preview=1" loading="eager"></iframe></div></div>
         <div class="preview-bottom"><span><i></i> Perubahan muncul otomatis</span><span id="scene-total">17 SCENES</span></div>
       </aside>
     </div>
   </div>
-  <button id="mobile-preview" class="mobile-preview" type="button" aria-label="Lihat preview gift">Lihat gift <span>↗</span></button>
-  <div id="preview-modal" class="preview-modal" hidden><div class="modal-header"><strong>Preview gift kamu</strong><button id="close-preview" type="button" aria-label="Tutup preview">✕ Tutup</button></div><iframe id="full-preview" title="Preview lengkap gift"></iframe></div>
+  <button id="mobile-preview" class="mobile-preview" type="button" aria-label="Lihat preview bagian ini">Lihat bagian ini <span>↗</span></button>
+  <div id="preview-modal" class="preview-modal" hidden><div class="modal-header"><div><strong id="modal-title">Preview gift kamu</strong><small id="modal-status"></small></div><button id="close-preview" type="button" aria-label="Tutup preview">✕ Tutup</button></div><iframe id="full-preview" title="Preview gift"></iframe></div>
   <script type="module" src="./studio.js"></script>
 </body>
 </html>

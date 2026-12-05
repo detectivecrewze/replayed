@@ -1,6 +1,6 @@
 # Stage 2 — Persiapan Studio Editor
 
-**Status 5 Desember 2026:** prototipe visual lima langkah, toggle scene, upload media untuk preview, draft lokal IndexedDB, live preview, dan preview penuh sudah dibuat di `studio.html`. Worker, KV, R2, Magic Studio Link, dan publish masih tahap berikutnya; prototipe ini belum menghasilkan link publik.
+**Status 5 Desember 2026:** prototipe visual lima langkah, toggle scene, upload media untuk preview, draft lokal IndexedDB, live preview kontekstual di desktop, pop-up contoh per section di ponsel, dan preview penuh sudah dibuat di `studio.html`. Worker, KV, R2, Magic Studio Link, dan publish masih tahap berikutnya; prototipe ini belum menghasilkan link publik.
 
 **Urutan produk:** Gift Pages → Studio Editor customer → Admin Editor. Admin Editor memakai form, validasi, dan preview Studio yang sama untuk layanan terima jadi; Admin dibuat setelah alur self edit stabil.
 

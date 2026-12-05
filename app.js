@@ -738,6 +738,25 @@ function loadPreview(next) {
   refreshOpening(); updateMusicControls(); paintNear();
   if (scenes[current]?.id === 'video' && wasViewing && previousVideoUrl !== config.videos?.[selection.get('video') || 0]?.src) playVideo();
 }
+function focusPreviewScene(id) {
+  if (id === 'opening') {
+    stopVideo(); audio.pause();
+    $('#password-gate').hidden = true;
+    $('#opening').hidden = false;
+    document.body.classList.add('opening-active');
+    refreshOpening();
+    return;
+  }
+  const index = scenes.findIndex(scene => scene.id === id);
+  if (index < 0) return;
+  $('#opening').hidden = true;
+  document.body.classList.remove('opening-active');
+  story.children[index]?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  setCurrent(index);
+  motionTime = Math.max(motionTime, 1800);
+  updateChrome(); paintNear();
+  if (id === 'video' && videoElement()?.paused) playVideo();
+}
 function updateChrome() {
   $('#current-number').textContent = String(current + 1).padStart(2, '0');
   $('#progress-fill').style.width = `${((current + 1) / scenes.length) * 100}%`;
@@ -850,22 +869,20 @@ window.UsReplayed = {
   getState: () => ({ opening: !$('#opening').hidden, passwordGate: !$('#password-gate').hidden, current: scenes[current]?.id, index: current, activeScenes: scenes.map(scene => scene.id), mediaSelection: Object.fromEntries(selection), trackIndex, trackTitle: currentTrack()?.title, musicPlaying: !audio.paused, videoPlaying: !!videoElement() && !videoElement().paused }),
   load: next => { config = structuredClone(next); build(); },
   updatePreview: loadPreview,
+  focusScene: focusPreviewScene,
   shareCurrent: exportCurrent,
 };
 build(); raf = requestAnimationFrame(tick);
 document.fonts?.ready.then(paintNear);
 if (window.parent !== window && (new URLSearchParams(location.search).has('studio-preview') || new URLSearchParams(location.search).has('studio-full'))) {
   window.addEventListener('message', event => {
-    if (event.origin !== location.origin || event.source !== window.parent || !['us-replayed:preview', 'us-replayed:preview-full'].includes(event.data?.type)) return;
+    if (event.origin !== location.origin || event.source !== window.parent) return;
+    if (event.data?.type === 'us-replayed:focus') { focusPreviewScene(event.data.scene); return; }
+    if (!['us-replayed:preview', 'us-replayed:preview-full'].includes(event.data?.type)) return;
     if (event.data.type === 'us-replayed:preview-full') {
       config = structuredClone(event.data.config); build(); return;
     }
     loadPreview(event.data.config);
-    if (new URLSearchParams(location.search).has('studio-preview') && !$('#opening').hidden) {
-      $('#opening').hidden = true;
-      document.body.classList.remove('opening-active');
-      paintNear();
-    }
   });
   window.parent.postMessage({ type: 'us-replayed:ready' }, location.origin);
 }
