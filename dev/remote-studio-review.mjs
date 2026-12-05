@@ -8,12 +8,13 @@ const line = (await readFile(new URL('../.env.smoke', import.meta.url), 'utf8'))
 const magic = new URL(line.slice('STUDIO_URL='.length));
 const id = magic.hash.match(/replay-[a-f0-9]{16}/)?.[0];
 const api = 'https://us-replayed-api.aldoramadhan16.workers.dev';
+const site = (process.env.STUDIO_ORIGIN || 'http://localhost:3137').replace(/\/$/, '');
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_EXECUTABLE });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  try { await page.goto(`http://localhost:3137/studio.html?api=${encodeURIComponent(api)}${magic.hash}`, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
+  try { await page.goto(`${site}/studio.html?api=${encodeURIComponent(api)}${magic.hash}`, { waitUntil: 'domcontentloaded', timeout: 15000 }); }
   catch { throw Error('Studio navigation failed.'); }
   await page.waitForFunction(() => document.querySelector('#save-status')?.textContent === 'Studio gift terhubung');
   assert.equal(await page.locator('[data-path="to"]').inputValue(), 'Preview QA');
@@ -27,8 +28,15 @@ try {
   assert.deepEqual(errors, []);
   await page.close();
   const publicPage = await browser.newPage();
-  await publicPage.goto(`http://localhost:3137/?gift=${id}&api=${encodeURIComponent(api)}`, { waitUntil: 'domcontentloaded' });
+  await publicPage.goto(`${site}/?gift=${id}&api=${encodeURIComponent(api)}`, { waitUntil: 'domcontentloaded' });
   await publicPage.waitForFunction(() => window.UsReplayed?.getConfig().to === 'Preview QA');
   await publicPage.close();
+  if (site.startsWith('https://')) {
+    const sharedPage = await browser.newPage();
+    await sharedPage.goto(`${site}/${id}`, { waitUntil: 'domcontentloaded' });
+    await sharedPage.waitForFunction(() => window.UsReplayed?.getConfig().to === 'Preview QA');
+    assert.equal(new URL(sharedPage.url()).searchParams.get('gift'), id);
+    await sharedPage.close();
+  }
   console.log('Remote Studio review passed: magic link, published QR/link, full preview, recipient gift.');
 } finally { await browser.close(); }

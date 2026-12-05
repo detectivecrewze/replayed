@@ -63,6 +63,7 @@ try {
       await page.locator('[data-scene-card="moments"]').scrollIntoViewIfNeeded();
       assert.equal(await page.locator('.preview-pane').isVisible(), true);
       assert.ok(Math.abs((await page.locator('.preview-pane').boundingBox()).y - 78) < 2);
+      assert.ok(Math.abs((await page.locator('.studio-header').boundingBox()).y) < 2);
     } else {
       await page.locator('[data-scene-card="place"] [data-preview-scene]').click();
       await page.waitForFunction(() => document.querySelector('#full-preview')?.contentWindow?.UsReplayed?.getState().current === 'place');
