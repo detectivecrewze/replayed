@@ -12,6 +12,24 @@ const selection = new Map();
 const images = new Map();
 const colors = { black: '#080911', white: '#f8f6f2', lime: '#c6ff79', coral: '#ff837a', violet: '#aa96ff', cyan: '#86f7ed', pink: '#ff9fc9' };
 let grainTile = null;
+const titleMotion = new WeakMap();
+const titleStyles = {
+  intro: 'pop', year: 'rise', gallery: 'wipe', place: 'rise', topPlaces: 'slide',
+  moments: 'wipe', galleryTwo: 'slide', video: 'rise', photo: 'pop', phrase: 'words',
+  littleThings: 'wipe', timeline: 'rise', soundtrack: 'slide', person: 'pop',
+  message: 'words', summary: 'wipe', outro: 'pop',
+};
+const reveal = (time, delay = 0, duration = 560) => {
+  if (reduceMotion || !Number.isFinite(time)) return 1;
+  const progress = Math.min(1, Math.max(0, (time - delay) / duration));
+  return progress * progress * (3 - 2 * progress);
+};
+function revealBlock(ctx, time, delay, draw, movement = 13) {
+  const progress = reveal(time, delay, 510);
+  if (!progress) return;
+  ctx.save(); ctx.globalAlpha *= progress; ctx.translate(0, (1 - progress) * movement);
+  draw(); ctx.restore();
+}
 const currentTrack = () => getMusicTracks(config)[trackIndex];
 function copyText(cfg, section, key) {
   return String(cfg.sectionCopy?.[section]?.[key] ?? fixtures[cfg.mode === 'crush' ? 'crush' : 'couple'].sectionCopy?.[section]?.[key] ?? '').replace(/\{(year|to|from|startDate)\}/g, (_, field) => String(cfg[field] ?? ''));
@@ -152,10 +170,13 @@ function atmosphere(ctx, time, theme = 'violet') {
   texture(ctx);
 }
 function label(ctx, text, color = colors.white) {
+  const progress = reveal(titleMotion.get(ctx)?.time ?? Infinity, 45, 340);
+  ctx.save(); ctx.globalAlpha *= progress; ctx.translate(0, (1 - progress) * 7);
   ctx.font = '800 10px ReplayText, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   const value = String(text).toUpperCase();
   if (color !== colors.black) round(ctx, 18, 76, Math.min(324, ctx.measureText(value).width + 13), 22, 5, 'rgba(4,6,13,.86)');
   ctx.fillStyle = color; ctx.fillText(value, 24, 82);
+  ctx.restore();
 }
 function footer(ctx, config, index, total, sceneId) {
   const ink = sceneId === 'littleThings' ? '#16251d' : colors.white;
@@ -166,17 +187,50 @@ function shortText(value, max = 18) { const text = String(value || '—'); retur
 function type(ctx, text, x, y, size, color, maxWidth = 312, leading = size * .96) {
   ctx.font = `${size}px ReplayDisplay, Arial Black, Arial, sans-serif`;
   ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  let count = 0;
+  const rows = [];
   for (const part of String(text).split('\n')) {
     let row = '';
     for (const word of part.split(/\s+/)) {
       const next = row ? `${row} ${word}` : word;
-      if (row && ctx.measureText(next).width > maxWidth) { ctx.fillText(row, x, y); y += leading; count++; row = word; }
+      if (row && ctx.measureText(next).width > maxWidth) { rows.push(row); row = word; }
       else row = next;
     }
-    if (row) { ctx.fillText(row, x, y); y += leading; count++; }
+    if (row) rows.push(row);
   }
-  return y;
+  const motion = titleMotion.get(ctx);
+  rows.forEach((row, index) => {
+    const progress = reveal(motion?.time ?? Infinity, 190 + index * 165, 620);
+    if (!progress) return;
+    const rowY = y + index * leading;
+    ctx.save();
+    ctx.globalAlpha *= progress;
+    if (motion?.style === 'wipe') {
+      ctx.beginPath(); ctx.rect(x - 2, rowY - 3, Math.max(1, ctx.measureText(row).width * progress + 4), leading + 8); ctx.clip();
+    } else if (motion?.style === 'slide') ctx.translate((1 - progress) * 31, 0);
+    else if (motion?.style === 'pop') {
+      ctx.translate(x, rowY); const scale = .86 + progress * .14; ctx.scale(scale, scale); ctx.translate(-x, -rowY);
+    } else if (motion?.style !== 'words') ctx.translate(0, (1 - progress) * 22);
+    const visible = motion?.style === 'words' && progress < 1
+      ? row.split(' ').slice(0, Math.ceil(row.split(' ').length * progress)).join(' ')
+      : row;
+    ctx.fillText(visible, x, rowY);
+    ctx.restore();
+  });
+  return y + rows.length * leading;
+}
+function mediaIcon(ctx, action, x, y, size, color) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24); ctx.fillStyle = color;
+  ctx.beginPath();
+  if (action === 'previous' || action === 'next') {
+    const direction = action === 'next' ? 1 : -1;
+    ctx.fillRect(direction * 8 - 1, -8, 2, 16);
+    ctx.moveTo(-direction * 5, -8); ctx.lineTo(direction * 7, 0); ctx.lineTo(-direction * 5, 8);
+  } else if (action === 'play') {
+    ctx.moveTo(-5, -9); ctx.lineTo(9, 0); ctx.lineTo(-5, 9);
+  } else {
+    ctx.fillRect(-7, -9, 5, 18); ctx.fillRect(2, -9, 5, 18);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
 }
 function pill(ctx, text, x, y, color = colors.lime) {
   ctx.font = '700 12px Arial, sans-serif';
@@ -237,6 +291,7 @@ function gallery(ctx, config, time, second = false) {
 
 function renderScene(ctx, scene, cfg, time, index, total) {
   const t = reduceMotion ? 0 : time;
+  titleMotion.set(ctx, { time: reduceMotion ? Infinity : time, style: titleStyles[scene.id] || 'rise' });
   const photos = cfg.photos?.length ? cfg.photos : [cfg.cover];
   switch (scene.id) {
     case 'intro': {
@@ -250,7 +305,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       ctx.restore();
       label(ctx, copyText(cfg, 'intro', 'label'));
       type(ctx, copyText(cfg, 'intro', 'title'), 22, 430, 68, colors.lime, 320, 59);
-      line(ctx, `${cfg.from}  +  ${cfg.to}`, 24, 566, 13, colors.white, 700);
+      revealBlock(ctx, t, 670, () => line(ctx, `${cfg.from}  +  ${cfg.to}`, 24, 566, 13, colors.white, 700));
       break;
     }
     case 'year': {
@@ -262,8 +317,8 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       ctx.restore();
       line(ctx, String(revealed), 180, 209, 136, colors.coral, 900, 'center');
       type(ctx, copyText(cfg, 'year', 'title'), 25, 378, 44, colors.white, 312, 44);
-      line(ctx, copyText(cfg, 'year', 'caption'), 25, 461, 14, colors.white, 500);
-      pill(ctx, copyText(cfg, 'year', 'since'), 25, 528, colors.coral);
+      revealBlock(ctx, t, 650, () => line(ctx, copyText(cfg, 'year', 'caption'), 25, 461, 14, colors.white, 500));
+      revealBlock(ctx, t, 860, () => pill(ctx, copyText(cfg, 'year', 'since'), 25, 528, colors.coral));
       break;
     }
     case 'gallery': gallery(ctx, cfg, t); break;
@@ -275,8 +330,8 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       ctx.restore();
       label(ctx, copyText(cfg, 'place', 'label'));
       type(ctx, cfg.favoritePlace?.name || copyText(cfg, 'place', 'fallbackTitle'), 25, 391, 43, colors.white, 308, 44);
-      line(ctx, cfg.favoritePlace?.city || '', 25, 494, 15, colors.lime, 700);
-      wrapped(ctx, cfg.favoritePlace?.note || '', 25, 521, 295, 13, 18, colors.white, 500, 3);
+      revealBlock(ctx, t, 690, () => line(ctx, cfg.favoritePlace?.city || '', 25, 494, 15, colors.lime, 700));
+      revealBlock(ctx, t, 860, () => wrapped(ctx, cfg.favoritePlace?.note || '', 25, 521, 295, 13, 18, colors.white, 500, 3));
       break;
     }
     case 'topPlaces': {
@@ -324,7 +379,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       line(ctx, `0${chosen + 1} / 0${list.length}`, 42, 355, 14, colors.lime, 800);
       type(ctx, moment.title, 42, 377, 30, colors.white, 265, 30);
       round(ctx, 18, 465, 324, 18 + wrappedLineCount(ctx, moment.note, 294, 15) * 20, 13, 'rgba(4,7,14,.91)');
-      wrapped(ctx, moment.note, 31, 477, 294, 15, 20, colors.white, 700, 3);
+      revealBlock(ctx, t, 640, () => wrapped(ctx, moment.note, 31, 477, 294, 15, 20, colors.white, 700, 3));
       round(ctx, 23, 548, 221, 27, 13, 'rgba(4,7,14,.9)');
       line(ctx, `${chosen + 1} / ${list.length}  ·  ${copyText(cfg, 'moments', 'hint')}`, 36, 554, 11, colors.white, 900);
       break;
@@ -349,8 +404,8 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       }
       const shade = ctx.createLinearGradient(0, 363, 0, 505); shade.addColorStop(0, 'transparent'); shade.addColorStop(1, '#000d'); fill(ctx, shade, 72, 363, 216, 142);
       line(ctx, `CLIP ${clipIndex + 1} OF ${clips.length} · ${copyText(cfg, 'video', clip.src?.includes('/demo-memory') ? 'demoBadge' : 'customerBadge')}`, 84, 400, 9, colors.white, 800);
-      wrapped(ctx, clip.title || copyText(cfg, 'video', 'fallbackTitle'), 84, 423, 190, 23, 25, colors.white, 800, 2);
-      wrapped(ctx, clip.caption || copyText(cfg, 'video', 'fallbackCaption'), 25, 551, 303, 13, 17, colors.white, 700, 2);
+      revealBlock(ctx, t, 390, () => wrapped(ctx, clip.title || copyText(cfg, 'video', 'fallbackTitle'), 84, 423, 190, 23, 25, colors.white, 800, 2));
+      revealBlock(ctx, t, 750, () => wrapped(ctx, clip.caption || copyText(cfg, 'video', 'fallbackCaption'), 25, 551, 303, 13, 17, colors.white, 700, 2));
       break;
     }
     case 'photo': {
@@ -358,7 +413,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       label(ctx, copyText(cfg, 'photo', 'label'));
       frame(ctx, cfg.favoritePhoto?.image || photos.at(-1), 41, 151, 278, 320, -.045, colors.white, t);
       type(ctx, copyText(cfg, 'photo', 'title'), 25, 493, 49, colors.pink);
-      wrapped(ctx, cfg.favoritePhoto?.caption || '', 25, 552, 307, 13, 17, colors.white, 500, 2);
+      revealBlock(ctx, t, 700, () => wrapped(ctx, cfg.favoritePhoto?.caption || '', 25, 552, 307, 13, 17, colors.white, 500, 2));
       break;
     }
     case 'phrase': {
@@ -369,7 +424,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
         round(ctx, 23 + i * 13, 253 - height / 2, 5, height, 3, i % 2 ? colors.violet : colors.cyan);
       }
       type(ctx, `“${cfg.phrase}”`, 25, 335, 48, colors.white, 307, 49);
-      line(ctx, copyText(cfg, 'phrase', 'caption'), 25, 521, 14, colors.violet, 700);
+      revealBlock(ctx, t, 830, () => line(ctx, copyText(cfg, 'phrase', 'caption'), 25, 521, 14, colors.violet, 700));
       break;
     }
     case 'littleThings': {
@@ -380,8 +435,10 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       line(ctx, copyText(cfg, 'littleThings', 'receipt'), 39, 321, 10, '#3c4932', 800);
       ctx.setLineDash([3, 5]); ctx.strokeStyle = '#63715a'; ctx.beginPath(); ctx.moveTo(39, 347); ctx.lineTo(321, 347); ctx.stroke(); ctx.setLineDash([]);
       (cfg.littleThings || []).slice(0, 3).forEach((thing, i) => {
-        line(ctx, `0${i + 1}`, 39, 374 + i * 62, 14, '#536a41', 900);
-        wrapped(ctx, thing, 73, 371 + i * 62, 236, 18, 20, colors.black, 700, 2);
+        revealBlock(ctx, t, 520 + i * 180, () => {
+          line(ctx, `0${i + 1}`, 39, 374 + i * 62, 14, '#536a41', 900);
+          wrapped(ctx, thing, 73, 371 + i * 62, 236, 18, 20, colors.black, 700, 2);
+        });
       });
       break;
     }
@@ -393,10 +450,12 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       ctx.strokeStyle = colors.coral; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(43, 284); ctx.bezierCurveTo(59, 343, 23, 448, 43, 546); ctx.stroke();
       items.forEach((m, i) => {
         const y = 276 + i * 102;
-        round(ctx, 37, y + 10, 13, 13, 7, colors.coral);
-        photo(ctx, m.image || cfg.cover, 61, y, 76, 76, 7);
-        line(ctx, new Date(`${m.date}T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }).toUpperCase(), 149, y + 3, 10, colors.coral, 800);
-        wrapped(ctx, m.title, 149, y + 24, 185, 17, 19, colors.white, 800, 2);
+        revealBlock(ctx, t, 500 + i * 180, () => {
+          round(ctx, 37, y + 10, 13, 13, 7, colors.coral);
+          photo(ctx, m.image || cfg.cover, 61, y, 76, 76, 7);
+          line(ctx, new Date(`${m.date}T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }).toUpperCase(), 149, y + 3, 10, colors.coral, 800);
+          wrapped(ctx, m.title, 149, y + 24, 185, 17, 19, colors.white, 800, 2);
+        });
       });
       break;
     }
@@ -414,13 +473,15 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       for (let i = 0; i < 7; i++) { ctx.strokeStyle = `rgba(255,255,255,${.05 + i * .009})`; ctx.beginPath(); ctx.arc(0, 0, 57 + i * 10, 0, Math.PI * 2); ctx.stroke(); }
       ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.clip(); photo(ctx, track?.cover || cfg.cover, -68, -68, 136, 136); ctx.restore();
       type(ctx, track?.title || copyText(cfg, 'soundtrack', 'fallbackTitle'), 24, 435, 38, colors.lime);
-      line(ctx, track?.artist || copyText(cfg, 'soundtrack', 'fallbackArtist'), 25, 518, 14, colors.white, 600);
-      line(ctx, `${getMusicTracks(cfg).length ? trackIndex + 1 : 0} / ${getMusicTracks(cfg).length}`, 336, 520, 11, colors.white, 800, 'right');
+      revealBlock(ctx, t, 670, () => {
+        line(ctx, track?.artist || copyText(cfg, 'soundtrack', 'fallbackArtist'), 25, 518, 14, colors.white, 600);
+        line(ctx, `${getMusicTracks(cfg).length ? trackIndex + 1 : 0} / ${getMusicTracks(cfg).length}`, 336, 520, 11, colors.white, 800, 'right');
+      });
       round(ctx, 98, 550, 164, 49, 25, 'rgba(4,7,14,.92)');
-      line(ctx, '⏮', 122, 561, 21, colors.white, 800, 'center');
+      mediaIcon(ctx, 'previous', 122, 574, 21, colors.white);
       round(ctx, 156, 552, 48, 45, 24, colors.lime);
-      line(ctx, audio.paused ? '▶' : 'Ⅱ', 180, 560, 21, colors.black, 900, 'center');
-      line(ctx, '⏭', 238, 561, 21, colors.white, 800, 'center');
+      mediaIcon(ctx, audio.paused ? 'play' : 'pause', 180, 574, 20, colors.black);
+      mediaIcon(ctx, 'next', 238, 574, 21, colors.white);
       break;
     }
     case 'person': {
@@ -435,7 +496,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       line(ctx, copyText(cfg, 'person', 'badge'), 60, 438, 10, colors.cyan, 800);
       type(ctx, `${cfg.to}.`, 59, 452, 42, colors.white, 235, 40);
       ctx.restore();
-      line(ctx, copyText(cfg, 'person', 'caption'), 39, 535, 15, colors.white, 600);
+      revealBlock(ctx, t, 760, () => line(ctx, copyText(cfg, 'person', 'caption'), 39, 535, 15, colors.white, 600));
       break;
     }
     case 'message': {
@@ -443,8 +504,8 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       blob(ctx, 310, 330, 100, colors.violet, t);
       label(ctx, copyText(cfg, 'message', 'label'));
       type(ctx, copyText(cfg, 'message', 'salutation'), 24, 144, 45, colors.pink);
-      wrapped(ctx, cfg.message, 26, 239, 306, 20, 29, colors.white, 600, 11);
-      line(ctx, copyText(cfg, 'message', 'signoff'), 25, 547, 18, colors.pink, 700);
+      revealBlock(ctx, t, 580, () => wrapped(ctx, cfg.message, 26, 239, 306, 20, 29, colors.white, 600, 11));
+      revealBlock(ctx, t, 1050, () => line(ctx, copyText(cfg, 'message', 'signoff'), 25, 547, 18, colors.pink, 700));
       break;
     }
     case 'summary': {
@@ -464,8 +525,10 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       ];
       facts.forEach(([heading, value], i) => {
         const x = i % 2 ? 188 : 35, y = 414 + Math.floor(i / 2) * 53;
-        line(ctx, heading, x, y, 9, i % 2 ? colors.cyan : colors.pink, 900);
-        line(ctx, shortText(value, 17), x, y + 16, 14, colors.white, 800);
+        revealBlock(ctx, t, 590 + Math.floor(i / 2) * 150 + (i % 2) * 70, () => {
+          line(ctx, heading, x, y, 9, i % 2 ? colors.cyan : colors.pink, 900);
+          line(ctx, shortText(value, 17), x, y + 16, 14, colors.white, 800);
+        }, 9);
       });
       break;
     }
@@ -474,7 +537,7 @@ function renderScene(ctx, scene, cfg, time, index, total) {
       frame(ctx, cfg.cover, 101, 136, 159, 180, -.07, colors.white, t);
       label(ctx, copyText(cfg, 'outro', 'label'));
       type(ctx, copyText(cfg, 'outro', 'title'), 22, 372, 57, colors.lime, 320, 55);
-      line(ctx, `${cfg.from}  +  ${cfg.to}`, 25, 534, 15, colors.white, 700);
+      revealBlock(ctx, t, 750, () => line(ctx, `${cfg.from}  +  ${cfg.to}`, 25, 534, 15, colors.white, 700));
       break;
     }
     default: atmosphere(ctx, t);
@@ -556,7 +619,7 @@ function updateMusicControls() {
   $('#sound').setAttribute('aria-pressed', String(playing));
   $('#sound').setAttribute('aria-label', playing ? 'Pause music' : 'Play music');
   const button = story.querySelector('[data-music-action="toggle"]');
-  if (button) { button.textContent = playing ? 'Ⅱ' : '▶'; button.setAttribute('aria-label', playing ? 'Jeda musik' : 'Putar musik'); }
+  if (button) button.setAttribute('aria-label', playing ? 'Jeda musik' : 'Putar musik');
   const index = scenes.findIndex(scene => scene.id === 'soundtrack');
   if (index >= 0) paintIndex(index);
 }
@@ -596,7 +659,7 @@ function build() {
   if (!scenes.length) { story.innerHTML = '<p class="empty">Aktifkan minimal satu section untuk melihat gift.</p>'; return; }
   story.innerHTML = scenes.map(scene => {
     const videoControls = scene.id === 'video' ? '<video class="scene-video" playsinline muted preload="none" crossorigin="anonymous"></video><div class="video-copy" aria-hidden="true"><span class="video-copy-label"></span><strong class="video-copy-title"></strong></div><div class="video-tools"><button type="button" data-video-action="previous" aria-label="Video sebelumnya">‹</button><button type="button" data-video-action="next" aria-label="Video berikutnya">›</button></div>' : '';
-    const musicControls = scene.id === 'soundtrack' ? '<div class="soundtrack-controls"><button type="button" data-music-action="previous" aria-label="Lagu sebelumnya">⏮</button><button type="button" class="music-play" data-music-action="toggle" aria-label="Putar musik">▶</button><button type="button" data-music-action="next" aria-label="Lagu berikutnya">⏭</button></div>' : '';
+    const musicControls = scene.id === 'soundtrack' ? '<div class="soundtrack-controls"><button type="button" data-music-action="previous" aria-label="Lagu sebelumnya"></button><button type="button" class="music-play" data-music-action="toggle" aria-label="Putar musik"></button><button type="button" data-music-action="next" aria-label="Lagu berikutnya"></button></div>' : '';
     return `<section class="story-section" data-scene="${scene.id}" aria-label="${scene.label}"><div class="story-frame"><canvas class="story-canvas" aria-hidden="true"></canvas>${videoControls}${musicControls}</div><span class="sr-only">${scene.label}</span></section>`;
   }).join('');
   story.querySelectorAll('canvas').forEach(setupCanvas);
@@ -672,7 +735,7 @@ window.addEventListener('resize', () => { story.querySelectorAll('canvas').forEa
 function tick(now) {
   const minFrame = innerWidth <= 720 ? 1000 / 30 : 1000 / 60;
   const delta = lastPaint ? now - lastPaint : minFrame;
-  if (!document.hidden && !reduceMotion && delta >= minFrame - 2) {
+  if (!document.hidden && $('#opening').hidden && !reduceMotion && delta >= minFrame - 2) {
     if (analyser && !audio.paused) {
       analyser.getByteFrequencyData(frequencies);
       audioEnergy = Math.min(1, frequencies.slice(0, 24).reduce((sum, value) => sum + value, 0) / (24 * 160));
@@ -692,6 +755,7 @@ function unlockReplay() {
   $('#password-gate').hidden = true;
   $('#opening').hidden = true;
   document.body.classList.remove('opening-active');
+  motionTime = 0; lastPaint = 0; paintNear();
   if (getMusicTracks(config).length) setMusicPlaying(true);
 }
 $('#start-replay').addEventListener('click', () => {
@@ -726,7 +790,7 @@ async function exportCurrent() {
   const scene = scenes[current]; if (!scene) return;
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
   const ctx = canvas.getContext('2d', { alpha: false }); ctx.scale(3, 3);
-  renderScene(ctx, scene, config, motionTime, current, scenes.length);
+  renderScene(ctx, scene, config, Math.max(motionTime, 1700), current, scenes.length);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('PNG export failed');
   const name = `us-replayed-${String(current + 1).padStart(2, '0')}-${scene.id}.png`;

@@ -1,4 +1,4 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 
@@ -19,6 +19,8 @@ try {
     await page.goto(process.env.PREVIEW_URL || 'http://127.0.0.1:3137/', { waitUntil: 'networkidle' });
     await page.waitForTimeout(350);
     assert.equal(await page.locator('.story-section').count(), 17);
+    assert.equal(await page.locator('#sound svg').count(), 1);
+    assert.equal(await page.locator('.soundtrack-controls').textContent(), '');
     assert.equal(await page.locator('[data-mode]').count(), 0);
     assert.equal(await page.evaluate(() => window.UsReplayed.getState().opening), true);
     await page.screenshot({ path: new URL(`opening-${width}.png`, capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
@@ -32,6 +34,10 @@ try {
     await page.fill('#gift-password', '123');
     await page.click('.password-unlock');
     assert.equal(await page.evaluate(() => window.UsReplayed.getState().opening), false);
+    if (width === 390) {
+      await page.waitForTimeout(420);
+      await page.screenshot({ path: new URL('story-intro-entering-390.png', capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
+    }
     if (width === 390) await page.waitForFunction(() => { const audio = document.querySelector('#audio'); return audio.readyState >= 2 && audio.currentTime > .5; }, null, { timeout: 15000 });
     assert.equal(await page.locator('#track-info').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `overflow at ${width}`);
@@ -43,6 +49,10 @@ try {
       const ink = await canvas.evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let j = 0; j < d.length; j += 400) if (d[j] + d[j + 1] + d[j + 2] > 65) n++; return n; });
       assert.ok(ink > 100, `${id} blank at ${width}`);
       if (width === 390) await page.screenshot({ path: new URL(`story-${id}-${width}.png`, capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
+      if (width === 390 && ['intro', 'gallery', 'soundtrack', 'summary'].includes(id)) {
+        await page.waitForTimeout(1400);
+        await page.screenshot({ path: new URL(`story-${id}-revealed-${width}.png`, capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
+      }
       if (width === 1440 && ['intro', 'gallery', 'topPlaces', 'video', 'soundtrack', 'summary'].includes(id)) await page.screenshot({ path: new URL(`story-${id}-${width}.png`, capture).pathname.replace(/^\/([A-Z]:)/, '$1') });
       if (width === 390 && id === 'gallery') {
         await page.click('.story-section[data-scene="gallery"] canvas', { position: { x: 180, y: 250 } });
@@ -87,6 +97,7 @@ try {
     const png = await readFile(await sharedFile.path());
     assert.equal(png.readUInt32BE(16), 1080);
     assert.equal(png.readUInt32BE(20), 1920);
+    if (width === 390) await writeFile(new URL('share-intro-390.png', capture), png);
     await page.goto(`${process.env.PREVIEW_URL || 'http://127.0.0.1:3137/'}?mode=crush`, { waitUntil: 'domcontentloaded' });
     assert.equal(await page.locator('.story-section').count(), 17);
     assert.equal(await page.evaluate(() => window.UsReplayed.getConfig().mode), 'crush');
